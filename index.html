@@ -614,15 +614,17 @@ let gameName = '', projDruh = 'hra', projSkryte = [];
 // slovník: hra alebo aplikácia
 let W = {};
 const WORDS = {
-  hra:       {hra:'hra', hry:'hry', hru:'hru', hre:'hre', vHre:'v hre', Nazov:'Názov hry', nazov:'názov hry', svetT:'Postav svet hry', zaciatok:'Tu začne tvoja hra', druhN:'Hra',
+  hra:       {hra:'hra', hry:'hry', hru:'hru', hre:'hre', vHre:'v hre', Nazov:'Názov hry', nazov:'názov hry', svetT:'Navrhni údaje hry', zaciatok:'Tu začne tvoja hra', druhN:'Hra',
     hrac:'hráč', hraca:'hráča', hracovi:'hráčovi', modul:'modul', Moduly:'Moduly', modulov:'modulov',
-    typ:'Politická strana', typM:'Politické strany', typy:'Politická strana, Osoba, Budova alebo Zákon', vplyv:'nezamestnanosť znižuje dôveru vlády', vplyvPreco:'Keď ľudia prídu o prácu, viac obviňujú vládu.', pricina:'Nezamestnanosť', spustenie:'každé 4 roky, keď vláda stratí dôveru…', kto:'Vyber orgán alebo osobu, napríklad Parlament.', slucka:'chudoba → kriminalita → odchod firiem → chudoba', hotoveKed:'Vojdem do parlamentu, sadnem si a zahlasujem.', cezVztah:'nová vláda zmení daň z nehnuteľnosti', novinka:'Prvýkrát som prešiel mestom.',
-    uvidi:{svet:'Miesto v 3D svete', obrazovka:'Obrazovka', sprava:'Správa alebo noviny', postava:'Reakcia postavy', nic:'Nikde, beží na pozadí'}},
+  },
   aplikacia: {hra:'aplikácia', hry:'aplikácie', hru:'aplikáciu', hre:'aplikácii', vHre:'v aplikácii', Nazov:'Názov aplikácie', nazov:'názov aplikácie', svetT:'Navrhni údaje aplikácie', zaciatok:'Tu začne tvoja aplikácia', druhN:'Aplikácia',
     hrac:'používateľ', hraca:'používateľa', hracovi:'používateľovi', modul:'časť', Moduly:'Hlavné časti', modulov:'hlavných častí',
-    typ:'Kontakt', typM:'Kontakty', typy:'Kontakt, Faktúra, Dokument alebo Úloha', vplyv:'uhradená faktúra znižuje dlh klienta', vplyvPreco:'Platba sa odpočíta od dlhu.', pricina:'Platba', spustenie:'keď používateľ odošle formulár…', kto:'Vyber, kto krok vykoná, napríklad Používateľ.', slucka:'viac úloh → viac upozornení → viac úloh', hotoveKed:'Vyplním formulár a záznam nájdem v zozname.', cezVztah:'odtiaľ sa berie zoznam klientov', novinka:'Prvá verzia beží v telefóne.',
-    uvidi:{obrazovka:'Obrazovka', sprava:'Upozornenie', dokument:'Dokument alebo výstup', nic:'Nikde, beží na pozadí'}},
+  },
 };
+// Príklady a prednastavené možnosti sú pre všetky projekty rovnaké. Musia sedieť na hru akéhokoľvek žánru aj na aplikáciu.
+const PRIKLADY = {typ:'Položka', typM:'Položky', typy:'Položka, Osoba, Miesto alebo Udalosť', vplyv:'vyššia cena znižuje záujem', vplyvPreco:'Keď je niečo drahšie, chce to menej ľudí.', pricina:'Cena', spustenie:'každý deň, po kliknutí, keď sa splní podmienka…', kto:'Vyber zo záznamov, kto alebo čo krok vykoná.', slucka:'záujem → výroba → ponuka → záujem', hotoveKed:'Otvorím to, vyskúšam a stane sa presne to, čo je opísané vyššie.', cezVztah:'odtiaľ sa berie zoznam',
+  uvidi:{obrazovka:'Na obrazovke', sprava:'V správe alebo upozornení', zmena:'Na tom, čo sa zmení alebo ako sa niečo správa', vystup:'Vo výstupe (dokument, obrázok, zvuk)', nic:'Nikde, beží na pozadí'}};
+Object.values(WORDS).forEach(w => Object.assign(w, PRIKLADY));
 W = WORDS.hra;
 const VIEWS_OPT = {svet:'Údaje', pravidla:'Pravidlá', plan:'Plán', podklady:'Podklady'};
 const hiddenV = v => projSkryte.includes(v);
@@ -793,7 +795,7 @@ function rebuild(){
   if (D.files['etapy.json']) { try { const e = JSON.parse(D.files['etapy.json'].text).etapy; if (Array.isArray(e)) etapy = e.filter(x => x && x.id); } catch {} }
   vydania = nacitajVydania();
   projDruh = 'hra'; projSkryte = [];
-  if (D.files[GAME_FILE]) { try { const o = JSON.parse(D.files[GAME_FILE].text) || {}; gameName = String(o.nazov || '').trim(); if (o.druh === 'aplikacia') projDruh = 'aplikacia'; if (Array.isArray(o.skryte)) projSkryte = o.skryte.filter(v => VIEWS_OPT[v]); if (o.repo_hry && o.repo_hry.owner && o.repo_hry.repo) hraRepo = {owner: String(o.repo_hry.owner), repo: String(o.repo_hry.repo), branch: String(o.repo_hry.branch || 'main')}; dataVHre = !!(hraRepo && o.data_v_hre); dataCesta = String(o.data_cesta ?? (projDruh === 'hra' ? 'Assets/StreamingAssets/Data' : 'data')).replace(/^\/+|\/+$/g, ''); } catch {} }
+  if (D.files[GAME_FILE]) { try { const o = JSON.parse(D.files[GAME_FILE].text) || {}; gameName = String(o.nazov || '').trim(); if (o.druh === 'aplikacia') projDruh = 'aplikacia'; if (Array.isArray(o.skryte)) projSkryte = o.skryte.filter(v => VIEWS_OPT[v]); if (o.repo_hry && o.repo_hry.owner && o.repo_hry.repo) hraRepo = {owner: String(o.repo_hry.owner), repo: String(o.repo_hry.repo), branch: String(o.repo_hry.branch || 'main')}; dataVHre = !!(hraRepo && o.data_v_hre); dataCesta = String(o.data_cesta ?? 'data').replace(/^\/+|\/+$/g, ''); } catch {} }
   W = WORDS[projDruh];
   { const ap = PJ.projekty.length ? activeP() : null; if (ap && (ap.nazov !== gameName || ap.druh !== projDruh)){ ap.nazov = gameName; ap.druh = projDruh; savePJ(); } }
   loadPlan(); loadNotes();
@@ -1339,7 +1341,7 @@ function openSearch(){
 }
 function showConflicts(){
   if (!D.conflicts.length) return;
-  const what = p => p === GAME_FILE ? 'Názov hry' : p === 'etapy.json' ? 'Etapy vývoja' : p === VYD_FILE ? 'Vydania' : isKronika(p) ? 'Zápis v Kronike' : p === PLAN_ROZ ? 'Tvoje rozhodnutia k plánu vývoja' : p === NOTES_FILE ? 'Tvoje poznámky k podkladom' : p.startsWith('poznamky/zosity/') ? 'Tvoj zošit' : p.startsWith('inbox/') ? 'Rýchly nápad' : isUloha(p) ? 'Úloha: ' + ((ulohy[p.slice(6, -5)] || {}).nazov || 'bez názvu') : null;
+  const what = p => p === GAME_FILE ? 'Názov a nastavenia projektu' : p === 'etapy.json' ? 'Etapy vývoja' : p === VYD_FILE ? 'Vydania' : isKronika(p) ? 'Zápis v Kronike' : p === PLAN_ROZ ? 'Tvoje rozhodnutia k plánu vývoja' : p === NOTES_FILE ? 'Tvoje poznámky k podkladom' : p.startsWith('poznamky/zosity/') ? 'Tvoj zošit' : p.startsWith('inbox/') ? 'Rýchly nápad' : isUloha(p) ? 'Úloha: ' + ((ulohy[p.slice(6, -5)] || {}).nazov || 'bez názvu') : null;
   const shortV = t => { let s = t; try { const o = JSON.parse(t); s = o.nazov !== undefined ? o.nazov : t; } catch {} s = String(s).replace(/\s+/g, ' ').trim(); return s.length > 90 ? s.slice(0, 90) + '…' : s; };
   const rows = D.conflicts.map(c => {
     const isCard = c.path.startsWith('karty/');
@@ -1444,26 +1446,18 @@ function render(){
 
 /* ---------- Scenár ---------- */
 // osnova: jedna popisná karta a hlavné moduly
-const OSNOVA = {
-  hra: [
-    ['Opis hry', 'Hra v jednej vete, čo hráč prežíva a čo hra nie je.', 'opis'],
-    ['3D svet', 'Mesto, budovy, interiéry a pohyb po nich.'],
-    ['Simulácia', 'Pravidlá, orgány a rozhodnutia, ktoré hýbu svetom.'],
-    ['Život postavy', 'Kto je hráč, čo vlastní, s kým sa pozná a kam sa môže dostať.'],
-    ['Rozhranie a ovládanie', 'Menu, obrazovky, ovládanie a ukladanie hry.'],
-  ],
-  aplikacia: [
-    ['Opis aplikácie', 'Aplikácia v jednej vete, pre koho je a čo nie je.', 'opis'],
-    ['Obrazovky', 'Čo používateľ vidí a ako sa medzi obrazovkami pohybuje.'],
-    ['Údaje', 'Čo si aplikácia pamätá.'],
-    ['Čo aplikácia robí sama', 'Výpočty, kontroly a upozornenia.'],
-    ['Prepojenia a výstupy', 'Iné služby, dokumenty, tlač a export.'],
-  ],
-};
+const OSNOVA = () => [
+  [`Opis ${W.hry}`, `${W.druhN} v jednej vete, pre koho je a čo nie je.`, 'opis'],
+  ['Hlavná činnosť', `Čo ${W.hrac} robí najčastejšie a prečo sa k tomu vracia.`],
+  ['Pravidlá a správanie', 'Čo sa deje samo, čo na čo vplýva a čo sa kontroluje.'],
+  ['Obsah a údaje', `Z čoho sa ${W.hra} skladá a čo si pamätá.`],
+  ['Obrazovky a ovládanie', `Čo ${W.hrac} vidí a ako sa medzi tým pohybuje.`],
+  ['Ukladanie a prepojenia', 'Uloženie, nastavenia, výstupy a iné služby.'],
+];
 function pridajOsnovu(){
   const mam = new Set(children(null).map(c => norm(c.nazov)));
   let n = 0;
-  OSNOVA[projDruh].forEach(([nazov, z, druh]) => { if (mam.has(norm(nazov)) || (druh && mam.size)) return; const sib = children(null); saveCard({id: nextId(), nazov, rodic:null, poradie: sib.length ? Math.max(...sib.map(s => s.poradie)) + 1 : 1, stav:'napad', verzia:'', zhrnutie:z, vztahy:[], otazky:[], rozmrazenia:[], uvidi:[], druh: druh || '', text:'', upravene:''}); n++; });
+  OSNOVA().forEach(([nazov, z, druh]) => { if (mam.has(norm(nazov)) || (druh && mam.size)) return; const sib = children(null); saveCard({id: nextId(), nazov, rodic:null, poradie: sib.length ? Math.max(...sib.map(s => s.poradie)) + 1 : 1, stav:'napad', verzia:'', zhrnutie:z, vztahy:[], otazky:[], rozmrazenia:[], rozhodnutia:[], dejiny:[], hotove_ked:'', uvidi:[], uvidi_popis:'', velkost:'', vo_hre:'', etapa:'', druh: druh || '', text:'', upravene:''}); n++; });
   saveUi(); render(); toast(n ? `Pridané karty: ${n}. Premenuj ich podľa seba.` : 'Osnova už v scenári je.');
 }
 function renderScenar(main){
@@ -1490,7 +1484,7 @@ function renderScenar(main){
 const bodka = c => `<span class="dot ${c.stav === 'zahodene' ? 'zahodene' : 'p-' + pokrok(c)}" title="${c.stav === 'zahodene' ? 'Zahodené' : POK[pokrok(c)].n}"></span>`;
 function renderTree(el){
   el.innerHTML = `<div class="treehead"><input type="search" id="tf" placeholder="Filtrovať strom" aria-label="Filtrovať strom" value="${esc(ui.filter||'')}"></div>${Object.keys(notes).length ? `<button class="btn small ghost napady" data-inbox>${I.inbox}Neroztriedené nápady <span class="count">${Object.keys(notes).length}</span></button>` : ''}<ul class="tree" role="tree"></ul><button class="btn ghost small newroot" id="newroot">${I.plus}Nová kapitola</button>${children(null).length < 3 ? `<button class="btn ghost small newroot" id="osnova">${I.plus}Pridať osnovu (${W.Moduly.toLowerCase()})</button>` : ''}`;
-  { const b = $('[data-inbox]', el); if (b) b.onclick = () => go('inbox'); const o = $('#osnova', el); if (o) o.onclick = () => confirmBox('Pridať osnovu?', `Pribudnú kapitoly: ${OSNOVA[projDruh].filter(x => !x[2]).map(x => x[0]).join(', ')}. Môžeš ich premenovať, presunúť aj zmazať.`, 'Pridať', pridajOsnovu); }
+  { const b = $('[data-inbox]', el); if (b) b.onclick = () => go('inbox'); const o = $('#osnova', el); if (o) o.onclick = () => confirmBox('Pridať osnovu?', `Pribudnú kapitoly: ${OSNOVA().filter(x => !x[2]).map(x => x[0]).join(', ')}. Môžeš ich premenovať, presunúť aj zmazať.`, 'Pridať', pridajOsnovu); }
   const q = norm(ui.filter || '');
   const match = c => !q || norm(c.nazov + ' ' + kod(c.id)).includes(q);
   const cv = curVyd();
@@ -1729,7 +1723,7 @@ function renderOverview(main){
   main.innerHTML = `<div class="ov">
     ${cakaHtml()}
     ${overviewProgress()}
-    <div class="pane glass">${hraHtml()}${planOverviewHtml()}${Object.keys(vpl).length || Object.keys(pst).length ? `<section><h3>Pravidlá</h3><div class="branch"><button data-pr="vplyvy">Vplyvy</button><span class="hint">${vplLoops().length} slučiek${vplList().filter(v => !v.hra).length ? ` · ${vplList().filter(v => !v.hra).length} zatiaľ nie v hre` : ''}</span><span class="n">${vplList().length}</span></div><div class="branch"><button data-pr="postupy">Postupy</button><span class="hint">${druhList().filter(d => !d.hra).length ? `${druhList().filter(d => !d.hra).length} druhov krokov hra ešte nevie` : 'všetky druhy krokov sú v hre'}</span><span class="n">${pstList().length}</span></div></section>` : ''}${typesSorted().length ? `<section><h3>Údaje</h3>${typesSorted().map(t => { const n = recsOf(t.id).length; const bad = issues.filter(i => i.level !== 'info' && ((recs[i.card] && recs[i.card]._typ === t.id) || i.card === 'typ:' + t.id)).length; const rv = recsOf(t.id).filter(naKontrolu).length; return `<div class="branch"><button data-open="typ:${t.id}">${esc(t.mnozne || t.nazov)}</button><span class="hint">${t.polia.length} polí${rv ? ` · <span style="color:var(--s-zmr)">${rv} na kontrolu</span>` : ''}${bad ? ` · <span style="color:var(--warn-ink)">${bad} komplikácií</span>` : ''}${t.hra ? ' · v hre' : ''}</span><span class="n">${n}</span></div>`; }).join('')}</section>` : ''}
+    <div class="pane glass">${hraHtml()}${planOverviewHtml()}${Object.keys(vpl).length || Object.keys(pst).length ? `<section><h3>Pravidlá</h3><div class="branch"><button data-pr="vplyvy">Vplyvy</button><span class="hint">${vplLoops().length} slučiek${vplList().filter(v => !v.hra).length ? ` · ${vplList().filter(v => !v.hra).length} zatiaľ nie ${W.vHre}` : ''}</span><span class="n">${vplList().length}</span></div><div class="branch"><button data-pr="postupy">Postupy</button><span class="hint">${druhList().filter(d => !d.hra).length ? `${druhList().filter(d => !d.hra).length} druhov krokov ${W.hra} ešte nevie` : 'všetky druhy krokov sú ' + W.vHre}</span><span class="n">${pstList().length}</span></div></section>` : ''}${typesSorted().length ? `<section><h3>Údaje</h3>${typesSorted().map(t => { const n = recsOf(t.id).length; const bad = issues.filter(i => i.level !== 'info' && ((recs[i.card] && recs[i.card]._typ === t.id) || i.card === 'typ:' + t.id)).length; const rv = recsOf(t.id).filter(naKontrolu).length; return `<div class="branch"><button data-open="typ:${t.id}">${esc(t.mnozne || t.nazov)}</button><span class="hint">${t.polia.length} polí${rv ? ` · <span style="color:var(--s-zmr)">${rv} na kontrolu</span>` : ''}${bad ? ` · <span style="color:var(--warn-ink)">${bad} komplikácií</span>` : ''}${t.hra ? ' · ' + W.vHre : ''}</span><span class="n">${n}</span></div>`; }).join('')}</section>` : ''}
     <section><h3>Komplikácie (${issues.length})</h3>
       ${issues.slice(0, 40).map(x => `<div class="issue ${x.level}">${x.level === 'info' ? I.info : I.warn}<div><span class="chip" data-open="${x.card}">${esc(label(x.card))}</span> ${x.html}</div></div>`).join('') || '<p class="none">Žiadne. Zatiaľ bez rozporov.</p>'}
     </section></div>
@@ -2000,7 +1994,7 @@ function renderHraPanel(el){
     <div class="grid2"><div><label class="f" for="hOwner">Vlastník (GitHub účet)</label><input type="text" id="hOwner" value="${esc(r.owner || cfg.owner || '')}" autocomplete="off" ${dataVHre ? 'disabled' : ''}></div>
       <div><label class="f" for="hRepo">Repozitár</label><input type="text" id="hRepo" value="${esc(r.repo || '')}" placeholder="napr. moja-hra" autocomplete="off" ${dataVHre ? 'disabled' : ''}></div>
       <div><label class="f" for="hBranch">Vetva</label><input type="text" id="hBranch" value="${esc(r.branch || 'main')}" autocomplete="off" ${dataVHre ? 'disabled' : ''}></div>
-      <div><label class="f" for="hCesta">Priečinok s údajmi</label><input type="text" id="hCesta" value="${esc(dataCesta || (projDruh === 'hra' ? 'Assets/StreamingAssets/Data' : 'data'))}" autocomplete="off" ${dataVHre ? 'disabled' : ''}></div></div>
+      <div><label class="f" for="hCesta">Priečinok s údajmi</label><input type="text" id="hCesta" value="${esc(dataCesta || 'data')}" autocomplete="off" ${dataVHre ? 'disabled' : ''}></div></div>
     <p class="hint">Tvoj token musí mať prístup aj k tomuto repozitáru: GitHub → Settings → Developer settings → Fine-grained tokens → tvoj token → Edit → Repository access.</p>
     <div class="err" id="hErr" ${syncState.errHra ? '' : 'hidden'}>${esc(syncState.errHra || '')}</div>
     <div class="acts" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${dataVHre ? '<button class="btn" id="hSave">Overiť spojenie</button>' : `<button class="btn primary" id="hSave">Pripojiť a overiť</button>${hraRepo ? `<button class="btn" id="hMove">Presunúť údaje k ${projDruh === 'hra' ? 'hre' : 'aplikácii'}</button>` : ''}`}</div>
@@ -2281,7 +2275,7 @@ function renderSettings(main){
       <div class="addrow"><input type="text" id="gName" value="${esc(gameName)}" placeholder="pracovný ${W.nazov}" autocomplete="off"><button class="btn" id="gSave">Uložiť názov</button></div>
       <label class="f">Druh projektu</label>
       <div class="seg" id="gDruh">${Object.keys(WORDS).map(k => `<button data-d="${k}" aria-pressed="${projDruh === k}">${WORDS[k].druhN}</button>`).join('')}</div>
-      <p class="hint" style="margin-top:6px">Pri aplikácii sa zmenia pomenovania (napríklad „v aplikácii“ namiesto „v hre“) a navrhovaná osnova scenára.</p>
+      <p class="hint" style="margin-top:6px">Pri aplikácii sa zmenia pomenovania (napríklad „v aplikácii“ namiesto „v hre“).</p>
       <label class="f">Zobrazené časti</label>
       <div class="chkrow">${Object.entries(VIEWS_OPT).map(([v, t]) => `<label class="chk"><input type="checkbox" data-vw="${v}" ${hiddenV(v) ? '' : 'checked'}> ${t}</label>`).join('')}</div>
     </div>
@@ -2365,7 +2359,7 @@ function saveRec(r, priZmene){
   ulozSpojene(r, recPath(r), {parse: s => sTyp(JSON.parse(s)), ser: serRec, tvar: x => JSON.parse(serRec(x)), reg: recs, stale: {_typ}}, priZmene);
 }
 // záznamy, ktoré nevytvoril autor (agent, generátor, hra) – čakajú na kontrolu
-const POVOD = {agent:'agent', generator:'generátor hry', hra:'hra'};
+const POVOD = {agent:'agent', generator:'generátor', hra:'spustený program'};
 const naKontrolu = r => !!r._povod && !r._skontrolovane;
 const authorEdit = r => { if (r._povod) r._upravil_autor = true; };
 function nextRecId(t){ let m = 0; recsOf(t.id).forEach(r => { const n = parseInt(r.id.split('-')[1], 10); if (r.id.startsWith(t.prefix + '-') && n > m) m = n; }); return `${t.prefix}-${String(m+1).padStart(3,'0')}`; }
@@ -2458,7 +2452,7 @@ function typeDialog(t){
     <p class="hint">${isNew ? `Typ je druh vecí ${W.vHre}, napríklad ${W.typy}.`+' Potom mu určíš polia a pridáš záznamy.' : 'Zmena názvu sa prejaví všade. Skratku ID možno meniť len vtedy, keď typ ešte nemá záznamy.'}</p>
     <label class="f" for="tN">Názov (jednotné číslo)</label><input type="text" id="tN" value="${esc(t ? t.nazov : '')}" placeholder="${W.typ}">
     <label class="f" for="tM">Množné číslo</label><input type="text" id="tM" value="${esc(t ? t.mnozne : '')}" placeholder="${W.typM}">
-    <label class="f" for="tP">Skratka ID (2 až 5 veľkých písmen)</label><input type="text" id="tP" value="${esc(t ? t.prefix : '')}" placeholder="STR" maxlength="5" ${hasRecs ? 'disabled' : ''}>
+    <label class="f" for="tP">Skratka ID (2 až 5 veľkých písmen)</label><input type="text" id="tP" value="${esc(t ? t.prefix : '')}" placeholder="POL" maxlength="5" ${hasRecs ? 'disabled' : ''}>
     <p class="hint">Záznamy dostanú ID ako ${esc((t && t.prefix) || 'STR')}-001.</p>
     <label class="f" for="tD">Na čo tento typ ${W.vHre} slúži</label><textarea id="tD" rows="2" placeholder="Jednou vetou.">${esc(t ? t.popis || '' : '')}</textarea>
     <div class="err" hidden></div>
@@ -2498,7 +2492,7 @@ function fieldDialog(t, f, opts){
   const refFields = zid => (types[zid] ? types[zid].polia : []).filter(g => (g.typ === 'odkaz' || g.typ === 'odkazy') && g.ciel === t.id);
   const numFields = zid => (types[zid] ? types[zid].polia : []).filter(g => g.typ === 'cislo');
   modal(`<h2>${isNew ? 'Nové pole' : 'Upraviť pole'} · ${esc(t.nazov)}</h2>
-    <label class="f" for="fN">Názov poľa</label><input type="text" id="fN" value="${esc(f.nazov || '')}" placeholder="Ideológia">
+    <label class="f" for="fN">Názov poľa</label><input type="text" id="fN" value="${esc(f.nazov || '')}" placeholder="Stav">
     <label class="f" for="fT">Druh hodnoty</label>
     <select id="fT" ${isNew ? '' : 'disabled'}>${Object.entries(FT).filter(([k]) => !opts.kinds || opts.kinds.includes(k)).map(([k, v]) => `<option value="${k}" ${f.typ === k ? 'selected' : ''}>${v.n}</option>`).join('')}</select>
     ${isNew ? '' : '<p class="hint">Druh hodnoty sa po vytvorení nemení. Ak potrebuješ iný, vytvor nové pole.</p>'}
@@ -2512,11 +2506,11 @@ function fieldDialog(t, f, opts){
     const drawX = () => {
       const k = sel.value; const v = f.vzorec || {};
       if (k === 'cislo') x.innerHTML = `<div class="grid2"><div><label class="f" for="fMin">Najmenej</label><input type="text" inputmode="decimal" id="fMin" value="${esc(f.min ?? '')}" placeholder="napr. 1"></div><div><label class="f" for="fMax">Najviac</label><input type="text" inputmode="decimal" id="fMax" value="${esc(f.max ?? '')}" placeholder="napr. 20"></div></div><p class="hint">Rozsah je nepovinný. Ako vo Football Manageri sa hodí napríklad 1 až 20.</p>`;
-      else if (k === 'vyber') x.innerHTML = `<label class="f" for="fO">Možnosti (každá na nový riadok)</label><textarea id="fO" rows="4" placeholder="ľavica\nstred\npravica">${esc((f.moznosti || []).join('\n'))}</textarea>`;
+      else if (k === 'vyber') x.innerHTML = `<label class="f" for="fO">Možnosti (každá na nový riadok)</label><textarea id="fO" rows="4" placeholder="nový\nrozpracovaný\nhotový">${esc((f.moznosti || []).join('\n'))}</textarea>`;
       else if (k === 'odkaz' || k === 'odkazy') x.innerHTML = others.length ? `<label class="f" for="fC">Na aký typ odkazuje</label><select id="fC" ${isNew ? '' : 'disabled'}>${typeOpts(f.ciel || t.id)}</select>` : '<p class="hint">Najprv vytvor typ, na ktorý sa má odkazovať.</p>';
       else if (k === 'pocitane'){
         const z = v.zdroj || (others.find(o => refFields(o.id).length) || {}).id || '';
-        x.innerHTML = `<p class="hint" style="margin-top:12px">Hodnotu nepíšeš, spočíta sa sama. Napríklad „Počet mandátov“ strany = počet osôb, ktoré majú v poli „Strana“ túto stranu.</p>
+        x.innerHTML = `<p class="hint" style="margin-top:12px">Hodnotu nepíšeš, spočíta sa sama. Napríklad „Počet položiek“ skupiny = počet položiek, ktoré majú v poli „Skupina“ túto skupinu.</p>
           <label class="f" for="fD">Čo počítať</label><select id="fD"><option value="pocet" ${v.druh !== 'sucet' ? 'selected' : ''}>Počet záznamov</option><option value="sucet" ${v.druh === 'sucet' ? 'selected' : ''}>Súčet čísla zo záznamov</option></select>
           <label class="f" for="fZ">Z ktorého typu</label><select id="fZ">${typeOpts(z)}</select>
           <label class="f" for="fCez">Ktoré odkazujú sem cez pole</label><select id="fCez"></select>
@@ -2638,8 +2632,8 @@ function renderTypeView(el, t){
       ${t.polia.map((f, i) => `<li><span class="fn">${esc(f.nazov)}${f.povinne ? ' <span class="req" title="Povinné">*</span>' : ''}</span><span class="ft">${esc(FT[f.typ] ? FT[f.typ].n : f.typ)}${detail(f) ? ' · ' + esc(detail(f)) : ''}</span>
         <span class="badge ${f.hra ? 'ok' : ''}">${f.hra ? W.vHre : 'nie ' + W.vHre}</span>
         <span class="facts"><button class="btn ghost small" data-up="${i}" aria-label="Posunúť vyššie">${I.up}</button><button class="btn ghost small" data-dn="${i}" aria-label="Posunúť nižšie">${I.down}</button><button class="btn ghost small" data-ed="${i}">Upraviť</button><button class="btn ghost small danger" data-rm="${i}">Zmazať</button></span></li>`).join('')}
-    </ul>${t.polia.length ? '' : '<p class="none">Typ zatiaľ nemá vlastné polia. Pridaj napríklad ideológiu, rozpočet alebo predsedu.</p>'}
-    <p class="hint" style="margin-top:14px">„V hre“ označuje, či hra pole už používa. Nastavujú to agenti, keď ho naprogramujú. Hodnoty polí, ktoré hra používa, sa prejavia v ďalšej novej hre.</p>`;
+    </ul>${t.polia.length ? '' : '<p class="none">Typ zatiaľ nemá vlastné polia. Pridaj napríklad stav, množstvo alebo odkaz na iný záznam.</p>'}
+    <p class="hint" style="margin-top:14px">Značka „${W.vHre}“ hovorí, či ${W.hra} pole už používa. Nastavujú to agenti, keď ho naprogramujú. Zmenené hodnoty sa prejavia pri ďalšom načítaní údajov.</p>`;
     tv.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => fieldDialog(t, t.polia[+b.dataset.ed]));
     tv.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => deleteField(t, t.polia[+b.dataset.rm]));
     const mv = (i, d) => { const j = i + d; if (j < 0 || j >= t.polia.length) return; [t.polia[i], t.polia[j]] = [t.polia[j], t.polia[i]]; saveType(t); render(); };
@@ -2753,7 +2747,7 @@ function renderSvetCtx(el, t, r){
   el.innerHTML = `<section><h3>Odkazujú naň</h3>${usedBy.map(u => `<div class="rel"><span class="rl">${esc(u.f.nazov)} v</span><button class="chip" data-typ-open="${u.o.id}">${esc(u.o.mnozne || u.o.nazov)}</button></div>`).join('') || '<p class="none">Žiadny iný typ naň zatiaľ neodkazuje.</p>'}</section>
     ${sc.length ? `<section><h3>V scenári</h3>${sc.map(b => `<div class="rel"><span class="rl">spomína</span><span class="chip" data-open="${b.from}">${esc(label(b.from))}</span></div>`).join('')}</section>` : ''}
     <section><h3>Komplikácie (${issues.length})</h3>${issues.slice(0, 30).map(x => `<div class="issue ${x.level}">${ic(x.level)}<div>${recs[x.card] ? `<span class="chip" data-open="${x.card}">${esc(label(x.card))}</span> ` : ''}${x.html}</div></div>`).join('') || '<p class="none">Žiadne.</p>'}</section>
-    <section><h3>Súbory pre hru</h3><p class="none" style="margin:0">Popis typu: data/schema/${esc(t.id)}.json<br>Záznamy: data/${esc(t.id)}/</p></section>`;
+    <section><h3>Súbory pre ${W.hru}</h3><p class="none" style="margin:0">Popis typu: data/schema/${esc(t.id)}.json<br>Záznamy: data/${esc(t.id)}/</p></section>`;
   el.querySelectorAll('[data-typ-open]').forEach(b => b.onclick = () => openType(b.dataset.typOpen));
 }
 
@@ -2966,10 +2960,10 @@ function renderVplyvy(list, card, ctx){
       <div class="seg" style="margin:8px 0"><button data-sm="+" aria-pressed="${v.smer !== '-'}">+ zvyšuje</button><button data-sm="-" aria-pressed="${v.smer === '-'}">− znižuje</button></div>
       <div class="seg" style="margin:0 0 8px">${[1,2,3].map(s => `<button data-si="${s}" aria-pressed="${(v.sila||2) === s}">${SILA[s]}</button>`).join('')}</div>
       <div class="vflow"><span class="chip" data-open="${esc(v.na)}">${esc(label(v.na))}</span><button class="btn ghost small" id="vNa">Zmeniť</button></div>
-      <label class="f" for="vOn">Oneskorenie</label><input type="text" id="vOn" value="${esc(v.oneskorenie || '')}" placeholder="okamžite, o 3 mesiace, po voľbách…">
+      <label class="f" for="vOn">Oneskorenie</label><input type="text" id="vOn" value="${esc(v.oneskorenie || '')}" placeholder="okamžite, o chvíľu, po splnení podmienky…">
       <label class="f" for="vZd">Prečo to tak je</label><textarea id="vZd" rows="3" placeholder="${esc(W.vplyvPreco)}">${esc(v.zdovodnenie || '')}</textarea>
       <label class="f" for="vVz">Vzorec (nepovinné, pre agenta)</label><input type="text" id="vVz" value="${esc(v.vzorec || '')}" placeholder="napr. -0.3 * x">
-      <p class="hint">${v.hra ? 'Hra tento vplyv už počíta.' : 'Hra tento vplyv zatiaľ nepočíta.'}</p>
+      <p class="hint">${v.hra ? W.druhN + ' tento vplyv už počíta.' : W.druhN + ' tento vplyv zatiaľ nepočíta.'}</p>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost small" id="vClose">Zavrieť</button><span class="spacer"></span><button class="btn ghost small danger" id="vDel">Zmazať vplyv</button></div></section>`;
     const sv = debounce(() => saveVpl(v), 400);
     const mark = () => { if (v._povod) v._upravil_autor = true; };
@@ -2995,9 +2989,9 @@ function renderVplyvy(list, card, ctx){
 function druhDialog(d){
   const isNew = !d;
   modal(`<h2>${isNew ? 'Nový druh kroku' : 'Upraviť druh kroku'}</h2>
-    <p class="hint">Druh kroku je stavebná kocka, ktorú vie vykonať kód hry, napríklad Hlasovanie, Prepočet hlasov na mandáty alebo Podpis. V postupoch ju potom použiješ s vlastnými nastaveniami.</p>
-    <label class="f" for="dN">Názov</label><input type="text" id="dN" value="${esc(d ? d.nazov : '')}" placeholder="Hlasovanie">
-    <label class="f" for="dP">Čo robí</label><textarea id="dP" rows="2" placeholder="Členovia orgánu hlasujú, výsledok je prijaté alebo neprijaté.">${esc(d ? d.popis || '' : '')}</textarea>
+    <p class="hint">Druh kroku je stavebná kocka, ktorú vie vykonať kód ${W.hry}, napríklad Kontrola podmienky, Výpočet alebo Oznámenie. V postupoch ju potom použiješ s vlastnými nastaveniami.</p>
+    <label class="f" for="dN">Názov</label><input type="text" id="dN" value="${esc(d ? d.nazov : '')}" placeholder="Kontrola podmienky">
+    <label class="f" for="dP">Čo robí</label><textarea id="dP" rows="2" placeholder="Overí, či je podmienka splnená. Výsledok je áno alebo nie.">${esc(d ? d.popis || '' : '')}</textarea>
     <div class="err" hidden></div>
     <div class="acts">${!isNew ? '<button class="btn ghost danger" data-del style="margin-right:auto">Zmazať</button>' : ''}<button class="btn ghost" data-x>Zrušiť</button><button class="btn primary" data-ok>${isNew ? 'Vytvoriť' : 'Uložiť'}</button></div>`, (m, close) => {
     const n = m.querySelector('#dN'), err = m.querySelector('.err');
@@ -3029,7 +3023,7 @@ function renderPostupy(list, card, ctx){
   const ps = pstList(), ds = druhList();
   list.innerHTML = `<button class="btn primary small" id="np" style="width:100%;justify-content:center">${I.plus}Nový postup</button>
     <h3 style="margin-top:14px">Postupy</h3><ul class="tree">${ps.map(p => `<li><div class="trow ${ui.pstSel === p.id ? 'sel' : ''}" data-p="${p.id}"><span class="tw"></span><span class="tt">${esc(p.nazov || '(bez názvu)')}</span><span class="n">${(p.kroky || []).length}</span></div></li>`).join('') || '<p class="none">Zatiaľ žiadne.</p>'}</ul>
-    <h3 style="margin-top:18px">Druhy krokov</h3><ul class="tree">${ds.map(d => `<li><div class="trow ${ui.druhSel === d.id ? 'sel' : ''}" data-d="${d.id}"><span class="tw"></span><span class="tt">${esc(d.nazov)}</span><span class="badge ${d.hra ? 'ok' : ''}">${d.hra ? 'v hre' : 'nie v hre'}</span></div></li>`).join('') || '<p class="none">Zatiaľ žiadne.</p>'}</ul>
+    <h3 style="margin-top:18px">Druhy krokov</h3><ul class="tree">${ds.map(d => `<li><div class="trow ${ui.druhSel === d.id ? 'sel' : ''}" data-d="${d.id}"><span class="tw"></span><span class="tt">${esc(d.nazov)}</span><span class="badge ${d.hra ? 'ok' : ''}">${d.hra ? W.vHre : 'nie ' + W.vHre}</span></div></li>`).join('') || '<p class="none">Zatiaľ žiadne.</p>'}</ul>
     <button class="btn ghost small newroot" id="nd">${I.plus}Nový druh kroku</button>`;
   $('#np', list).onclick = () => { const p = {id: nextNum(pst, 'PST'), nazov:'', popis:'', spustenie:'', hra:false, kroky:[]}; savePst(p); ui.pstSel = p.id; ui.druhSel = null; ui.pravMob = 'detail'; saveUi(); render(); setTimeout(() => { const t = $('#pN'); if (t) t.focus(); }, 30); };
   $('#nd', list).onclick = () => druhDialog(null);
@@ -3039,21 +3033,21 @@ function renderPostupy(list, card, ctx){
   const d = ui.druhSel && druhy[ui.druhSel], p = !d && ui.pstSel && pst[ui.pstSel];
   if (d){
     const used = ps.filter(x => (x.kroky || []).some(k => k.druh === d.id));
-    card.innerHTML = `${back}<div class="cardhead"><span class="stamp">krok</span><div style="flex:1"><h2 class="title" style="border:none;padding:0;margin:0">${esc(d.nazov)}</h2>${d.popis ? `<p class="hint" style="margin:2px 0 0">${esc(d.popis)}</p>` : ''}</div><span class="badge ${d.hra ? 'ok' : ''}">${d.hra ? 'v hre' : 'zatiaľ nie v hre'}</span><button class="btn ghost small" id="ed">Upraviť</button></div>
+    card.innerHTML = `${back}<div class="cardhead"><span class="stamp">krok</span><div style="flex:1"><h2 class="title" style="border:none;padding:0;margin:0">${esc(d.nazov)}</h2>${d.popis ? `<p class="hint" style="margin:2px 0 0">${esc(d.popis)}</p>` : ''}</div><span class="badge ${d.hra ? 'ok' : ''}">${d.hra ? W.vHre : 'zatiaľ nie ' + W.vHre}</span><button class="btn ghost small" id="ed">Upraviť</button></div>
       <div class="tabsmall"><span class="lbl">Nastavenia, ktoré sa pri tomto kroku vypĺňajú</span><button class="btn primary small" id="nf">${I.plus}Pridať nastavenie</button></div>
       <ul class="flist">${(d.polia || []).map((f, i) => `<li><span class="fn">${esc(f.nazov)}${f.povinne ? ' <span class="req">*</span>' : ''}</span><span class="ft">${esc(FT[f.typ] ? FT[f.typ].n : f.typ)}${f.typ === 'vyber' ? ': ' + esc((f.moznosti || []).join(', ')) : ''}${f.typ === 'odkaz' ? ' → ' + esc(tname(f.ciel)) : ''}${f.typ === 'cislo' && ((f.min ?? '') !== '' || (f.max ?? '') !== '') ? ` ${esc(f.min ?? '…')} až ${esc(f.max ?? '…')}` : ''}</span><span></span><span class="facts"><button class="btn ghost small" data-fe="${i}">Upraviť</button><button class="btn ghost small danger" data-fr="${i}">Zmazať</button></span></li>`).join('')}</ul>
-      ${(d.polia || []).length ? '' : '<p class="none">Napríklad pri Hlasovaní: kto hlasuje, potrebná väčšina, kvórum.</p>'}
+      ${(d.polia || []).length ? '' : '<p class="none">Napríklad pri kontrole podmienky: čo sa kontroluje a aká hodnota stačí.</p>'}
       <p class="hint" style="margin-top:14px">Používa ho ${used.length} ${used.length === 1 ? 'postup' : 'postupov'}: ${used.map(x => esc(x.nazov || x.id)).join(', ') || '—'}.</p>`;
     $('#ed', card).onclick = () => druhDialog(d);
     const saveD = () => saveDruh(d);
     $('#nf', card).onclick = () => fieldDialog(d, null, {save: saveD, kinds:['text','dlhy_text','cislo','ano_nie','vyber','odkaz']});
     card.querySelectorAll('[data-fe]').forEach(b => b.onclick = () => fieldDialog(d, d.polia[+b.dataset.fe], {save: saveD, kinds:['text','dlhy_text','cislo','ano_nie','vyber','odkaz']}));
     card.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => { const f = d.polia[+b.dataset.fr]; confirmBox('Zmazať nastavenie?', `„${f.nazov}“ sa odstráni z druhu kroku aj zo všetkých krokov, ktoré ho používajú.`, 'Zmazať', () => { d.polia.splice(+b.dataset.fr, 1); saveDruh(d); pstList().forEach(x => { let ch = false; (x.kroky || []).forEach(k => { if (k.druh === d.id && k.nastavenia && f.id in k.nastavenia){ delete k.nastavenia[f.id]; ch = true; } }); if (ch) savePst(x); }); render(); }); });
-    ctx.innerHTML = `<section><h3>Ako s tým pracovať</h3><p class="none" style="margin:0">Druh kroku zakladáš ty. Agent ho potom naprogramuje a označí „v hre“. Nastavenia sa vypĺňajú v každom postupe zvlášť, takže to isté Hlasovanie môže mať v parlamente inú väčšinu ako v mestskom zastupiteľstve.</p></section>`;
+    ctx.innerHTML = `<section><h3>Ako s tým pracovať</h3><p class="none" style="margin:0">Druh kroku zakladáš ty. Agent ho potom naprogramuje a označí „${W.vHre}“. Nastavenia sa vypĺňajú v každom postupe zvlášť, takže tá istá kontrola môže mať v každom postupe inú hranicu.</p></section>`;
   } else if (p){
     const sv = debounce(() => savePst(p), 400);
     const mark = () => { if (p._povod) p._upravil_autor = true; };
-    card.innerHTML = `${back}<div class="cardhead"><span class="stamp">${esc(p.id)}</span><input id="pN" class="title" type="text" value="${esc(p.nazov || '')}" placeholder="Voľby do parlamentu" aria-label="Názov postupu"></div>
+    card.innerHTML = `${back}<div class="cardhead"><span class="stamp">${esc(p.id)}</span><input id="pN" class="title" type="text" value="${esc(p.nazov || '')}" placeholder="Názov postupu" aria-label="Názov postupu"></div>
       <label class="f" for="pS">Kedy sa spúšťa</label><input type="text" id="pS" value="${esc(p.spustenie || '')}" placeholder="${esc(W.spustenie)}">
       <label class="f" for="pP">Na čo slúži</label><textarea id="pP" rows="2">${esc(p.popis || '')}</textarea>
       <div class="tabsmall"><span class="lbl">Kroky</span></div>
@@ -3068,7 +3062,7 @@ function renderPostupy(list, card, ctx){
           <div><label class="f">Poznámka</label><input type="text" data-kp="${i}" value="${esc(k.poznamka || '')}"></div></div>
       </li>`; }).join('')}</ol>
       <button class="btn small" id="ak">${I.plus}Pridať krok</button>
-      ${ds.length ? '' : '<p class="hint">Najprv si vľavo vytvor druhy krokov, napríklad Hlasovanie.</p>'}
+      ${ds.length ? '' : '<p class="hint">Najprv si vľavo vytvor druhy krokov, napríklad Kontrola podmienky.</p>'}
       <div class="cardfoot"><span>Súbor data/postupy/${esc(p.id)}.json</span><span class="spacer"></span><button class="btn ghost small danger" id="pD">Zmazať postup</button></div>`;
     const bind = (sel, f) => card.querySelectorAll(sel).forEach(el => f(el));
     $('#pN', card).oninput = e => { p.nazov = e.target.value; mark(); sv(); };
@@ -3096,7 +3090,7 @@ function renderPostupy(list, card, ctx){
     $('#pD', card).onclick = () => confirmBox('Zmazať postup?', `„${p.nazov || p.id}“ sa odstráni aj s krokmi. Na GitHube ostane v histórii.`, 'Zmazať postup', () => { delete pst[p.id]; removeFile(pstPath(p)); ui.pstSel = null; saveUi(); render(); });
     renderPostCtx(ctx, p);
   } else {
-    card.innerHTML = `${back}<div class="emptyst" style="margin-top:6vh"><h2>Ako hra rozhoduje</h2><p>Postup je sled krokov, napríklad voľby alebo schválenie zákona. Každý krok má druh (Hlasovanie, Prepočet hlasov, Podpis…), kto ho vykonáva a nastavenia ako prah či potrebnú väčšinu.</p><div class="btns">${ds.length ? '' : `<button class="btn" id="nd2">${I.plus}Najprv vytvoriť druh kroku</button>`}<button class="btn primary" id="np2">${I.plus}Nový postup</button></div></div>`;
+    card.innerHTML = `${back}<div class="emptyst" style="margin-top:6vh"><h2>Ako ${W.hra} rozhoduje</h2><p>Postup je sled krokov, ktoré idú za sebou. Každý krok má druh (Kontrola podmienky, Výpočet, Oznámenie…), kto ho vykonáva a nastavenia, napríklad hranicu, ktorá stačí.</p><div class="btns">${ds.length ? '' : `<button class="btn" id="nd2">${I.plus}Najprv vytvoriť druh kroku</button>`}<button class="btn primary" id="np2">${I.plus}Nový postup</button></div></div>`;
     $('#np2', card).onclick = () => $('#np').click(); const nd2 = $('#nd2', card); if (nd2) nd2.onclick = () => druhDialog(null);
     ctx.innerHTML = '<p class="none">Vyber postup alebo druh kroku.</p>';
   }
@@ -3106,7 +3100,7 @@ function renderPostCtx(ctx, p){
   const iss = complications().filter(x => x.card === p.id);
   const notIn = [...new Set((p.kroky || []).map(k => druhy[k.druh]).filter(d => d && !d.hra).map(d => d.nazov))];
   const sc = backlinks(p.id);
-  ctx.innerHTML = `<section><h3>Stav v hre</h3><p class="none" style="margin:0">${(p.kroky || []).length ? (notIn.length ? `Hra ešte nevie vykonať: ${notIn.map(esc).join(', ')}.` : 'Všetky druhy krokov hra už vie vykonať.') : 'Postup nemá kroky.'}</p></section>
+  ctx.innerHTML = `<section><h3>Stav ${W.vHre}</h3><p class="none" style="margin:0">${(p.kroky || []).length ? (notIn.length ? `${W.druhN} ešte nevie vykonať: ${notIn.map(esc).join(', ')}.` : `Všetky druhy krokov ${W.hra} už vie vykonať.`) : 'Postup nemá kroky.'}</p></section>
     <section><h3>V scenári</h3>${sc.map(b => `<div class="rel"><span class="rl">${b.kind === 'vztah' ? VZTAHY[b.typ].n : 'spomína'}</span><span class="chip" data-open="${b.from}">${esc(label(b.from))}</span></div>`).join('') || '<p class="none">Žiadna karta ho nespomína. V karte napíš @ a jeho názov.</p>'}</section>
     <section><h3>Komplikácie</h3>${iss.map(x => `<div class="issue ${x.level}">${x.level === 'info' ? I.info : I.warn}<div>${x.html}</div></div>`).join('') || '<p class="none">Žiadne.</p>'}</section>`;
 }
@@ -3204,7 +3198,7 @@ const blockedBy = c => c.vztahy.filter(v => v.typ === 'zavisi_od' && cards[v.cie
 
 function etapyDialog(vid = curVyd().id){
   let list = etapyVyd(vid).map(e => Object.assign({}, e));
-  modal(`<h2>Etapy vydania ${esc(vydById(vid).nazov)}</h2><p class="hint">Etapa je úsek vývoja, ktorý končí niečím hrateľným (napríklad „Základ: menu a založenie mesta“). Pri každej napíš <b>bránu</b>: čo musí fungovať, aby bola etapa hotová. Karty do etáp zaraďuješ v Scenári; podkarty zdedia etapu nadradenej karty.</p>
+  modal(`<h2>Etapy vydania ${esc(vydById(vid).nazov)}</h2><p class="hint">Etapa je úsek vývoja, ktorý končí niečím, čo sa dá vyskúšať (napríklad „Základ: úvodná obrazovka a ukladanie“). Pri každej napíš <b>bránu</b>: čo musí fungovať, aby bola etapa hotová. Karty do etáp zaraďuješ v Scenári; podkarty zdedia etapu nadradenej karty.</p>
     <div id="el"></div><button class="btn small" id="ea">${I.plus}Pridať etapu</button><div class="err" hidden></div>
     <div class="acts"><button class="btn ghost" data-x>Zrušiť</button><button class="btn primary" data-ok>Uložiť etapy</button></div>`, (m, close) => {
     const el = m.querySelector('#el'), err = m.querySelector('.err');
@@ -3338,7 +3332,7 @@ function cakaHtml(){
 /* ============ Plán vývoja ============ */
 // plan.json zostavuje agent zo scenára; autor tu balíky schvaľuje (rozhodnutia.json); agenti hry hlásia vývoj (vyvoj.json)
 let plan = null, planRoz = {balicky:{}, pripomienky:{}}, planVyv = {};
-const DRUH_B = {zaklad:'Technický základ', system:'Systém', obsah:'Obsah (Údaje a Pravidlá)', rozhranie:'Rozhranie a menu', svet3d:'3D svet a grafika', overenie:'Testovanie a vyváženie'};
+const DRUH_B = {zaklad:'Technický základ', system:'Systém', obsah:'Obsah (Údaje a Pravidlá)', rozhranie:'Rozhranie a menu', svet3d:'Grafika a zvuk', overenie:'Testovanie a doladenie'};
 const VELKOST = {S:'Malý (1 sedenie)', M:'Stredný (2 až 4 sedenia)', L:'Veľký (viac sedení)'};
 const PRIP = {pripravene:'Pripravené na začatie', caka_na_scenar:'Čaká na scenár', caka_na_rozhodnutie:'Čaká na tvoje rozhodnutie', caka_na_balik:'Čaká na iný balík'};
 const DRUH_P = {rozhodnutie:'Treba rozhodnúť', chyba:'Chýba v scenári', rozpor:'Rozpor', riziko:'Riziko', vazba:'Navrhovaná väzba'};
@@ -3540,7 +3534,7 @@ function renderBalik(card, b, chSet){
       <div><label class="f" for="bEt">Etapa</label><select id="bEt"><option value="">${pe ? `podľa plánu: ${esc(pe.nazov)}` : 'podľa plánu: bez etapy'}</option>${etapy.map(e => `<option value="${e.id}" ${r.etapa === e.id ? 'selected' : ''}>${esc(e.nazov)}${vydania.length > 2 ? ` (${esc(vydById(etapaVyd(e)).nazov)})` : ''}</option>`).join('')}</select></div>
       <div></div>
     </div>
-    <label class="f" for="bPoz">Poznámka pre agenta</label><textarea id="bPoz" rows="3" placeholder="Napríklad: rozdeľ to na dva menšie balíky. Alebo: toto chcem až po voľbách.">${esc(r.poznamka || '')}</textarea>
+    <label class="f" for="bPoz">Poznámka pre agenta</label><textarea id="bPoz" rows="3" placeholder="Napríklad: rozdeľ to na dva menšie balíky. Alebo: toto chcem až neskôr.">${esc(r.poznamka || '')}</textarea>
     <p class="hint">Agent si ju prečíta pri ďalšej aktualizácii plánu.</p>`;
   card.querySelectorAll('[data-ba]').forEach(x => x.onclick = () => {
     const k = x.dataset.ba;
@@ -3647,7 +3641,7 @@ function refreshIndex(){
 }
 
 /* ============ Podklady a moje poznámky ============ */
-// podklady (napr. kompendium z V1) sa čítajú len zo súkromného repozitára po pripojení tokenom; v kóde aplikácie nie je z nich nič
+// podklady sa čítajú len zo súkromného repozitára po pripojení tokenom; v kóde aplikácie nie je z nich nič
 const NOTES_FILE = 'poznamky/podklady.json';
 const NOTE_ST = {preberam:'Preberám', zjednodusene:'Preberám zjednodušene', neskor:'Možno neskôr', nepreberam:'Nepreberám'};
 let docNotes = {}, zosity = {}, docMem = {};
@@ -3760,7 +3754,7 @@ function noteDialog(docPath, sec, title){
   let st = cur.stav || '';
   modal(`<h2>Moja poznámka</h2><p class="hint" style="margin-top:-4px">${esc(title)}</p>
     <label class="f">Označenie</label><div class="seg wrapseg" id="nst">${[['', 'Bez označenia'], ...Object.entries(NOTE_ST)].map(([k, t]) => `<button data-s="${k}" aria-pressed="${st === k}">${t}</button>`).join('')}</div>
-    <label class="f" for="ntext">Text</label><textarea id="ntext" rows="6" placeholder="Napríklad: prevziať, ale len tri kroky. Alebo: toto vo V2 nechcem.">${esc(cur.text || '')}</textarea>
+    <label class="f" for="ntext">Text</label><textarea id="ntext" rows="6" placeholder="Napríklad: prevziať, ale len tri kroky. Alebo: toto nechcem.">${esc(cur.text || '')}</textarea>
     <p class="hint">Poznámky vidíš len ty. Agent ich prečíta, až keď mu to výslovne zadáš (napríklad tlačidlom „Zapracovať do scenára“).</p>
     <div class="acts">${cur.stav || cur.text ? '<button class="btn ghost danger" data-del>Zmazať poznámku</button>' : ''}<span class="spacer"></span><button class="btn ghost" data-x>Zrušiť</button><button class="btn primary" data-ok>Uložiť</button></div>`, (m, close) => {
     m.querySelectorAll('#nst [data-s]').forEach(b => b.onclick = () => { st = b.dataset.s; m.querySelectorAll('#nst [data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -3857,11 +3851,11 @@ async function afterLibCommit(textByPath){
 function addDocDialog(){
   const folders = [...new Set(libDocs().map(d => d.folder))].sort((a, b) => a.localeCompare(b, 'sk'));
   let mode = 'novy';
-  const fSel = `<select id="adF">${folders.map(f => `<option value="${esc(f)}" ${f === (ui.podFolder || '') ? 'selected' : ''}>${esc(folderName(f))}</option>`).join('')}<option value="__new">Nový priečinok…</option></select><input type="text" id="adFN" placeholder="Názov nového priečinka, napr. Vzory zákonov" hidden style="margin-top:6px">`;
+  const fSel = `<select id="adF">${folders.map(f => `<option value="${esc(f)}" ${f === (ui.podFolder || '') ? 'selected' : ''}>${esc(folderName(f))}</option>`).join('')}<option value="__new">Nový priečinok…</option></select><input type="text" id="adFN" placeholder="Názov nového priečinka, napr. Rešerše" hidden style="margin-top:6px">`;
   modal(`<h2>Pridať dokument</h2>
     <div class="seg" id="adM" style="margin-bottom:10px"><button data-m="novy" aria-pressed="true">Napísať nový</button><button data-m="subor" aria-pressed="false">Nahrať súbor</button></div>
     <label class="f" for="adF">Priečinok</label>${fSel}
-    <div id="adNovy"><label class="f" for="adN">Názov dokumentu</label><input type="text" id="adN" placeholder="napr. Vzor zákona o voľbách" autocomplete="off"><p class="hint">Píšeš priamo tu, s tlačidlami na nadpisy, odrážky a tabuľky. Hotový dokument si stiahneš ako Word alebo PDF.</p></div>
+    <div id="adNovy"><label class="f" for="adN">Názov dokumentu</label><input type="text" id="adN" placeholder="napr. Poznámky z rešerše" autocomplete="off"><p class="hint">Píšeš priamo tu, s tlačidlami na nadpisy, odrážky a tabuľky. Hotový dokument si stiahneš ako Word alebo PDF.</p></div>
     <div id="adSubor" hidden><label class="f" for="adFile">Súbory</label><input type="file" id="adFile" multiple accept=".md,.txt,.pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg,.gif,.svg,.webp,.html">
       <p class="hint">Text (.md, .txt) uvidíš priamo tu, PDF a obrázky sa otvoria, ostatné súbory (napr. Word) si stiahneš. Najviac 20 MB na súbor. Agenti čítajú najlepšie text (.md).</p></div>
     <p class="hint">Dokument sa uloží do súkromného repozitára projektu (priečinok podklady/). Vidíš ho len ty a agenti, keď ich naň odkážeš.</p>
@@ -4026,7 +4020,7 @@ function renderLibrary(tp, card, ctx, main){
   card.innerHTML = `<button class="btn ghost small backbtn" id="podback">${I.back}Priečinky</button><h2 class="ptitle">${cur === null ? 'Podklady' : esc(folderName(cur))}</h2>
     <p class="hint">Dokumenty na čítanie a poznámky. Sú len v súkromnom repozitári projektu.</p>
     ${shown.length ? groups.map(g => { const l = shown.filter(d => d.folder === g); return l.length ? `<section class="psec">${cur === null ? `<h3>${esc(folderName(g))}</h3>` : ''}<div class="dlist">${l.map(d => `<button class="ditem" data-doc="${esc(d.path)}"><span class="dk dk-${d.kind}">${KIND_N[d.kind]}${d.kind === 'subor' ? ' ' + esc(extOf(d.path)) : ''}</span><span class="dn">${esc(docName(d))}</span><span class="hint">${sizeTxt(d.size || 0)}${d.pdf && d.kind === 'text' ? ' · aj PDF' : ''}${nNotes(d) ? ` · poznámky ${nNotes(d)}` : ''}</span></button>`).join('')}</div></section>` : ''; }).join('') : '<p class="none">Zatiaľ tu nie je žiadny dokument. Klikni „Pridať dokument“.</p>'}`;
-  ctx.innerHTML = `<section><h3>Podklady</h3><p class="hint" style="margin:0">Sem patria materiály, z ktorých čerpáš: kompendium z V1, vzory zákonov, šablóny, rešerše. Text (.md) uvidíš priamo tu a k jeho kapitolám si môžeš písať poznámky. PDF a obrázky sa otvoria, iné súbory si stiahneš.</p></section>
+  ctx.innerHTML = `<section><h3>Podklady</h3><p class="hint" style="margin:0">Sem patria materiály, z ktorých čerpáš: staršie verzie, vzory, šablóny, rešerše. Text (.md) uvidíš priamo tu a k jeho kapitolám si môžeš písať poznámky. PDF a obrázky sa otvoria, iné súbory si stiahneš.</p></section>
     <section><h3>Pre agentov</h3><p class="hint" style="margin:0">Agenti podklady nečítajú celé ani sami od seba. Otvoria len dokument alebo kapitolu, na ktorú ich odkážeš v karte alebo v prompte.</p></section>`;
   $('#adBtn', tp).onclick = addDocDialog;
   tp.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { ui.podFolder = b.dataset.fo === '__all' ? null : b.dataset.fo; ui.podMob = 'detail'; saveUi(); render(); });
@@ -4182,7 +4176,7 @@ function addProjectDialog(){
     const owner = $('#npOwner').value.trim() || 'tvoj-ucet', repo = $('#npRepo').value.trim() || 'novy-repozitar';
     return `Odpovedaj po slovensky, stručne.
 Založ na GitHube nový súkromný repozitár „${owner}/${repo}“ (gh repo create ${owner}/${repo} --private) a naklonuj ho do otvoreného priečinka vedľa repozitára „${cur.repo || 'súčasného projektu'}“.
-Je to nový projekt pre aplikáciu ${APP}, druh: ${WORDS[druh].druhN.toLowerCase()}. Ako vzor použi repozitár „${cur.repo || 'súčasného projektu'}“: skopíruj z neho AGENTS.md, README.md a plan/POSTUP.md a uprav ich pre nový projekt. Vynechaj z nich názov a obsah pôvodného projektu.${druh === 'aplikacia' ? ' Ide o aplikáciu, nie hru: namiesto „hra“ píš „aplikácia“, namiesto „v hre“ „v aplikácii“ a vynechaj časti o Unity a 3D.' : ''} Karty, inbox, data, plan.json, podklady, poznámky ani hra.json nekopíruj.
+Je to nový projekt pre aplikáciu ${APP}, druh: ${WORDS[druh].druhN.toLowerCase()}. Ako vzor použi repozitár „${cur.repo || 'súčasného projektu'}“: skopíruj z neho AGENTS.md, README.md a plan/POSTUP.md a uprav ich pre nový projekt. Vynechaj z nich názov a obsah pôvodného projektu aj všetko, čo platí len preň (žáner, príklady, použité nástroje a technológie). Pravidlá musia ostať všeobecné.${druh === 'aplikacia' ? ' Ide o aplikáciu, nie hru: namiesto „hra“ píš „aplikácia“, namiesto „v hre“ „v aplikácii“.' : ''} Karty, inbox, data, plan.json, podklady, poznámky ani hra.json nekopíruj.
 Commitni „#0001 Založenie projektu“ a pushni.
 Na konci mi pripomeň, že na GitHube musím k môjmu tokenu pridať prístup k novému repozitáru (Settings → Developer settings → Fine-grained tokens → môj token → Edit → Repository access).`;
   };
