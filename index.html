@@ -651,9 +651,9 @@ function rebuild(){
   for (const [p, f] of Object.entries(D.files)){
     if (p.startsWith('karty/') && p.endsWith('.md')){ const c = parseCard(f.text); if (c.id) cards[c.id] = c; }
     else if (p.startsWith('inbox/') && p.endsWith('.md')){ const n = parseNote(f.text); if (n.id) notes[n.id] = n; }
-    else if (/^data\/(vplyvy|postupy|kroky)\/[^/]+\.json$/.test(p)){ try { const o = JSON.parse(f.text); if (o && o.id){ const k = p.split('/')[1]; if (k === 'vplyvy') vpl[o.id] = o; else if (k === 'postupy'){ o.kroky = Array.isArray(o.kroky) ? o.kroky : []; pst[o.id] = o; } else { o.polia = Array.isArray(o.polia) ? o.polia : []; druhy[o.id] = o; } } } catch {} }
-    else if (p.startsWith('data/schema/') && p.endsWith('.json')){ try { const t = JSON.parse(f.text); if (t && t.id){ t.polia = Array.isArray(t.polia) ? t.polia : []; types[t.id] = t; } } catch {} }
-    else if (p.startsWith('data/') && p.endsWith('.json')){ const parts = p.split('/'); if (parts.length === 3){ try { const r = JSON.parse(f.text); if (r && r.id){ r._typ = parts[1]; recs[r.id] = r; } } catch {} } }
+    else if (/^data\/(vplyvy|postupy|kroky)\/[^/]+\.json$/.test(p)){ try { const o = JSON.parse(f.text); if (o && o.id){ const k = p.split('/')[1]; zaklad.set(o, f.text); if (k === 'vplyvy') vpl[o.id] = o; else if (k === 'postupy'){ o.kroky = Array.isArray(o.kroky) ? o.kroky : []; pst[o.id] = o; } else { o.polia = Array.isArray(o.polia) ? o.polia : []; druhy[o.id] = o; } } } catch {} }
+    else if (p.startsWith('data/schema/') && p.endsWith('.json')){ try { const t = JSON.parse(f.text); if (t && t.id){ t.polia = Array.isArray(t.polia) ? t.polia : []; types[t.id] = t; zaklad.set(t, f.text); } } catch {} }
+    else if (p.startsWith('data/') && p.endsWith('.json')){ const parts = p.split('/'); if (parts.length === 3){ try { const r = JSON.parse(f.text); if (r && r.id){ r._typ = parts[1]; recs[r.id] = r; zaklad.set(r, f.text); } } catch {} } }
   }
   gameName = ''; etapy = [];
   if (D.files['etapy.json']) { try { const e = JSON.parse(D.files['etapy.json'].text).etapy; if (Array.isArray(e)) etapy = e.filter(x => x && x.id); } catch {} }
@@ -707,6 +707,31 @@ function saveCard(c){
   writeFile(path, text); refreshIndex();
 }
 function saveNote(n){ notes[n.id] = n; writeFile(notePath(n.id), serNote(n)); }
+
+// Otvorený formulár môže držať staršiu verziu než súbor (synchronizácia medzitým stiahla zmenu). Uloží sa preto len to,
+// čo sa zmenilo tu; zvyšok sa berie zo súboru. Rovnaká vec zmenená na oboch stranách = konflikt.
+// Objekt formulára sa nemení, aby sedel s tým, čo je na obrazovke; do registra ide spojená verzia.
+const zaklad = new WeakMap(); // objekt -> text, z ktorého vznikol alebo ktorý z neho bol naposledy uložený
+function ulozSpojene(o, path, k, priZmene){ // k: {parse(text), ser(objekt), tvar(objekt) = len ukladané polia, reg, stale = polia mimo súboru}
+  const f = D.files[path], z = zaklad.get(o), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  let out = o;
+  if (z !== undefined){
+    const was = k.tvar(k.parse(z)), now = f ? k.tvar(k.parse(f.text)) : was;
+    const zmeny = m => [...new Set([...Object.keys(m), ...Object.keys(was)])].filter(x => !same(m[x], was[x]));
+    if (!zmeny(k.tvar(o)).length) return;
+    if (priZmene) priZmene(o);
+    if (f && f.text !== z){
+      const mine = k.tvar(o), ch = zmeny(mine), videne = Object.assign({}, was), spolu = Object.assign({}, now);
+      if (ch.some(x => !same(now[x], was[x]) && !same(now[x], mine[x])) && !D.conflicts.some(x => x.path === path)) D.conflicts.push({path, theirs:f.text, sha:f.base});
+      ch.forEach(x => [videne, spolu].forEach(t => { if (x in mine) t[x] = mine[x]; else delete t[x]; }));
+      zaklad.set(o, k.ser(Object.assign(videne, k.stale)));
+      out = JSON.parse(JSON.stringify(Object.assign(spolu, k.stale)));
+    }
+  }
+  k.reg[o.id] = out;
+  const text = k.ser(out); zaklad.set(out, text); writeFile(path, text);
+}
+const jsonDruh = reg => ({parse: JSON.parse, ser: jsonOut, tvar: x => JSON.parse(jsonOut(x)), reg, stale: {}});
 
 /* ============ dotazy nad kartami ============ */
 const children = id => Object.values(cards).filter(c => (c.rodic||null) === (id||null)).sort((a,b) => a.poradie - b.poradie || a.id.localeCompare(b.id));
@@ -1553,7 +1578,7 @@ const typesSorted = () => Object.values(types).sort((a,b) => (a.poradie||0) - (b
 const recsOf = tid => Object.values(recs).filter(r => r._typ === tid).sort((a,b) => a.id.localeCompare(b.id, 'sk', {numeric:true}));
 const isEmpty = v => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 const tname = id => types[id] ? types[id].nazov : id;
-function saveType(t){ types[t.id] = t; writeFile(typePath(t.id), JSON.stringify(t, null, 2) + '\n'); }
+function saveType(t){ ulozSpojene(t, typePath(t.id), jsonDruh(types)); }
 function serRec(r){
   const t = types[r._typ], o = {id:r.id, nazov:r.nazov || ''};
   const known = new Set(t ? t.polia.map(f => f.id) : []);
@@ -1561,7 +1586,10 @@ function serRec(r){
   Object.keys(r).forEach(k => { if (!(k in o) && k !== '_typ' && !known.has(k)) o[k] = r[k]; });
   return JSON.stringify(o, null, 2) + '\n';
 }
-function saveRec(r){ recs[r.id] = r; writeFile(recPath(r), serRec(r)); }
+function saveRec(r, priZmene){
+  const _typ = r._typ, sTyp = x => Object.assign(x, {_typ});
+  ulozSpojene(r, recPath(r), {parse: s => sTyp(JSON.parse(s)), ser: serRec, tvar: x => JSON.parse(serRec(x)), reg: recs, stale: {_typ}}, priZmene);
+}
 // záznamy, ktoré nevytvoril autor (agent, generátor, hra) – čakajú na kontrolu
 const POVOD = {agent:'agent', generator:'generátor hry', hra:'hra'};
 const naKontrolu = r => !!r._povod && !r._skontrolovane;
@@ -1871,7 +1899,7 @@ function renderTypeView(el, t){
 }
 
 function renderRecForm(el, t, r){
-  const save = debounce(() => { authorEdit(r); saveRec(r); }, 450);
+  const save = debounce(() => saveRec(r, authorEdit), 450);
   const widget = f => {
     const v = r[f.id]; const id = 'f_' + f.id;
     if (f.typ === 'text') return `<input type="text" id="${id}" data-f="${f.id}" value="${esc(v ?? '')}">`;
@@ -1967,9 +1995,9 @@ const vplPath = v => `data/vplyvy/${v.id}.json`;
 const pstPath = p => `data/postupy/${p.id}.json`;
 const druhPath = d => `data/kroky/${d.id}.json`;
 const jsonOut = o => JSON.stringify(o, null, 2) + '\n';
-function saveVpl(v){ vpl[v.id] = v; writeFile(vplPath(v), jsonOut(v)); }
-function savePst(p){ pst[p.id] = p; writeFile(pstPath(p), jsonOut(p)); }
-function saveDruh(d){ druhy[d.id] = d; writeFile(druhPath(d), jsonOut(d)); }
+function saveVpl(v){ ulozSpojene(v, vplPath(v), jsonDruh(vpl)); }
+function savePst(p){ ulozSpojene(p, pstPath(p), jsonDruh(pst)); }
+function saveDruh(d){ ulozSpojene(d, druhPath(d), jsonDruh(druhy)); }
 const nextNum = (map, pfx) => { let m = 0; Object.keys(map).forEach(id => { const n = parseInt(id.split('-')[1], 10); if (id.startsWith(pfx + '-') && n > m) m = n; }); return `${pfx}-${String(m + 1).padStart(3, '0')}`; };
 const vplList = () => Object.values(vpl).sort((a,b) => a.id.localeCompare(b.id, 'sk', {numeric:true}));
 const pstList = () => Object.values(pst).sort((a,b) => (a.nazov||'').localeCompare(b.nazov||'', 'sk'));
@@ -2681,17 +2709,20 @@ function refreshIndex(){
 const NOTES_FILE = 'poznamky/podklady.json';
 const NOTE_ST = {preberam:'Preberám', zjednodusene:'Preberám zjednodušene', neskor:'Možno neskôr', nepreberam:'Nepreberám'};
 let docNotes = {}, zosity = {}, docMem = {};
+function parseZosit(id, src){ const {h, body} = parseFront(src); return {id, nazov: String(h.nazov || 'Zošit'), text: body.replace(/\n$/, ''), upravene: String(h.upravene || '')}; }
 function loadNotes(){
   docNotes = {}; zosity = {};
   if (D.files[NOTES_FILE]){ try { const o = JSON.parse(D.files[NOTES_FILE].text); if (o && typeof o === 'object') docNotes = o.dokumenty && typeof o.dokumenty === 'object' ? o.dokumenty : {}; } catch {} }
   for (const [p, f] of Object.entries(D.files)){
     const m = p.match(/^poznamky\/zosity\/(Z-\d+)\.md$/); if (!m) continue;
-    const {meta, body} = parseFront(f.text);
-    zosity[m[1]] = {id: m[1], nazov: String(meta.nazov || 'Zošit'), text: body.replace(/^\n/, ''), upravene: meta.upravene || ''};
+    zosity[m[1]] = parseZosit(m[1], f.text); zaklad.set(zosity[m[1]], f.text);
   }
 }
 const saveNotes = () => writeFile(NOTES_FILE, JSON.stringify({dokumenty: docNotes}, null, 2) + '\n');
-function saveZosit(z){ z.upravene = nowIso(); zosity[z.id] = z; writeFile(`poznamky/zosity/${z.id}.md`, `---\nnazov: ${JSON.stringify(z.nazov)}\nupravene: ${z.upravene}\n---\n${z.text}\n`); }
+function saveZosit(z){
+  const ser = x => `---\nnazov: ${JSON.stringify(x.nazov)}\nupravene: ${x.upravene = nowIso()}\n---\n${x.text}\n`;
+  ulozSpojene(z, `poznamky/zosity/${z.id}.md`, {parse: s => parseZosit(z.id, s), ser, tvar: x => ({nazov: x.nazov, text: x.text}), reg: zosity, stale: {id: z.id}});
+}
 const slugSk = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/ /g, '-');
 const sizeTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB';
 let podkladyBusy = false;
@@ -2797,7 +2828,7 @@ function noteDialog(docPath, sec, title){
       const text = m.querySelector('#ntext').value.trim();
       docNotes[docPath] = docNotes[docPath] || {};
       if (!text && !st){ delete docNotes[docPath][sec]; }
-      else docNotes[docPath][sec] = Object.assign({}, cur, {nadpis: title, stav: st || undefined, text: text || undefined, upravene: nowIso()});
+      else docNotes[docPath][sec] = Object.assign({}, docNotes[docPath][sec], {nadpis: title, stav: st || undefined, text: text || undefined, upravene: nowIso()});
       Object.keys(docNotes[docPath][sec] || {}).forEach(k => docNotes[docPath][sec][k] === undefined && delete docNotes[docPath][sec][k]);
       saveNotes(); close(); render();
     };
