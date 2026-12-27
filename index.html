@@ -430,8 +430,9 @@ html[data-theme="dark"] input{color-scheme:dark}
 .mobnav{display:none}
 .backbtn{display:none}
 
-.rad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--glass-line);border-radius:9px;overflow:hidden;background:var(--field);margin:12px 0 10px}
-.rad button{border:none;background:none;padding:8px 6px;font-size:13px;color:var(--ink-3);display:flex;gap:6px;align-items:center;justify-content:center} .rad button+button{border-left:1px solid var(--glass-line)}
+.dot.pozn{background:none;box-shadow:inset 0 0 0 1.5px var(--ink-3)}
+.rad{display:grid;grid-template-columns:repeat(6,auto);border:1px solid var(--glass-line);border-radius:9px;overflow:hidden;background:var(--field);margin:12px 0 10px}
+.rad button{border:none;background:none;padding:8px 4px;font-size:13px;color:var(--ink-3);display:flex;gap:6px;align-items:center;justify-content:center} .rad button+button{border-left:1px solid var(--glass-line)}
 .rad button:not(:disabled):hover{background:var(--hover)} .rad button.bolo{color:var(--ink-2)} .rad button[aria-pressed="true"]{background:var(--sel);color:var(--ink);font-weight:600} .rad .dot{opacity:.45;margin:0;flex:none} .rad [aria-pressed="true"] .dot,.rad .bolo .dot{opacity:1}
 .chk2 input{margin:0} .napady{width:100%;justify-content:flex-start;margin:0 0 8px} .napady .count{margin-left:auto}
 .vtag{border:1px solid var(--glass-line);border-radius:5px;padding:0 5px;white-space:nowrap} .zmk{color:var(--s-zmr);display:inline-flex} .zmk svg{width:13px;height:13px}
@@ -601,7 +602,7 @@ const pKey = (base, id = PJ.aktivny) => `${base}:${id}`;
 const activeP = () => PJ.projekty.find(x => x.id === PJ.aktivny) || PJ.projekty[0];
 const savePJ = () => { try { localStorage.setItem(LS_PROJ, JSON.stringify(PJ)); } catch {} };
 const PFX = 'SCN-';
-const KROK_N = {napad:'Nápad', rozhodnute:'Rozhodnuté', rozpracovane:'Vo vývoji', na_overenie:'Na overenie', hotove:'Hotové', zahodene:'Zahodené'};
+const KROK_N = {poznamka:'Poznámka', napad:'Nápad', rozhodnute:'Rozhodnuté', rozpracovane:'Vo vývoji', na_overenie:'Na overenie', hotove:'Hotové', zahodene:'Zahodené'};
 const VO_HRE = {rozpracovane:'Vo vývoji', na_overenie:'Na overenie', hotove:'Hotové'};
 const VELKOSTI = {S:{n:'Malá', w:1}, M:{n:'Stredná', w:3}, L:{n:'Veľká', w:8}}; // prázdne = stredná
 const vaha = c => (VELKOSTI[c.velkost] || VELKOSTI.M).w;
@@ -934,7 +935,7 @@ function complications(){
   for (const c of Object.values(cards)){
     if (!live(c)) continue;
     if (c.vo_hre && !c.zhrnutie.trim() && !c.text.trim() && !children(c.id).length) add(c.id, 'warn', `Karta je označená „${VO_HRE[c.vo_hre]}“, ale je prázdna.`);
-    else if (!c.zhrnutie.trim()) add(c.id, 'info', 'Chýba krátke zhrnutie. Jednou až tromi vetami povedz, čo karta rieši.');
+    else if (!c.zhrnutie.trim() && !jePozn(c)) add(c.id, 'info', 'Chýba krátke zhrnutie. Jednou až tromi vetami povedz, čo karta rieši.');
     if (jeCast(c) && RANK[c.stav] >= 2 && c.vo_hre !== 'hotove'){
       if (!c.uvidi.length) add(c.id, 'warn', `Nie je určené, kde to ${W.hrac} uvidí.`);
       if (!c.hotove_ked.trim()) add(c.id, 'info', 'Chýba, kedy je to hotové.');
@@ -945,7 +946,7 @@ function complications(){
       if (!t){ if (recs[v.ciel] || pst[v.ciel]) continue; add(c.id, 'bad', `Vzťah „${VZTAHY[v.typ].n}“ vedie na ${esc(v.ciel)}, ktoré už neexistuje.`); continue; }
       if (t.stav === 'zahodene') add(c.id, 'warn', `Vzťah „${VZTAHY[v.typ].n}“ vedie na zahodenú kartu ${ch(t.id)}.`);
       if (v.typ === 'zavisi_od' && live(t)){
-        if (RANK[c.stav] >= 2 && RANK[t.stav] < 2) add(c.id, 'warn', `Je ${c.stav === 'zmrazene' ? 'zamknutá' : 'rozhodnutá'}, ale závisí od karty ${ch(t.id)}, ktorá je zatiaľ len nápad.`);
+        if (RANK[c.stav] >= 2 && RANK[t.stav] < 2 && !jePozn(t)) add(c.id, 'warn', `Je ${c.stav === 'zmrazene' ? 'zamknutá' : 'rozhodnutá'}, ale závisí od karty ${ch(t.id)}, ktorá je zatiaľ len nápad.`);
         { const vc = vydById(vydOf(c)), vt = vydById(vydOf(t)); if (vc && vt && !vc.uzavrete && !vt.uzavrete && vydIndex(vt.id) > vydIndex(vc.id)) add(c.id, 'warn', `Patrí do vydania ${esc(vc.nazov)}, ale závisí od karty ${ch(t.id)}, ktorá je až vo vydaní ${esc(vt.nazov)}.`); }
         { const ec = etapaOf(c), et = etapaOf(t); if (ec && et && vydOf(c) === vydOf(t) && etapaIndex(et) > etapaIndex(ec)) add(c.id, 'warn', `Patrí do etapy „${esc(etapaById(ec).nazov)}“, ale závisí od karty ${ch(t.id)} z neskoršej etapy „${esc(etapaById(et).nazov)}“.`); }
       }
@@ -1481,7 +1482,7 @@ function renderScenar(main){
     $('.ctx', main).innerHTML = '<p class="none">Tu uvidíš vzťahy a komplikácie vybranej karty.</p>';
   }
 }
-const bodka = c => `<span class="dot ${c.stav === 'zahodene' ? 'zahodene' : 'p-' + pokrok(c)}" title="${c.stav === 'zahodene' ? 'Zahodené' : POK[pokrok(c)].n}"></span>`;
+const bodka = c => { const p = jePozn(c) ? 'pozn' : 'p-' + pokrok(c); return `<span class="dot ${c.stav === 'zahodene' ? 'zahodene' : p}" title="${KROK_N[krokKarty(c)]}"></span>`; };
 function renderTree(el){
   el.innerHTML = `<div class="treehead"><input type="search" id="tf" placeholder="Filtrovať strom" aria-label="Filtrovať strom" value="${esc(ui.filter||'')}"></div>${Object.keys(notes).length ? `<button class="btn small ghost napady" data-inbox>${I.inbox}Neroztriedené nápady <span class="count">${Object.keys(notes).length}</span></button>` : ''}<ul class="tree" role="tree"></ul><button class="btn ghost small newroot" id="newroot">${I.plus}Nová kapitola</button>${children(null).length < 3 ? `<button class="btn ghost small newroot" id="osnova">${I.plus}Pridať osnovu (${W.Moduly.toLowerCase()})</button>` : ''}`;
   { const b = $('[data-inbox]', el); if (b) b.onclick = () => go('inbox'); const o = $('#osnova', el); if (o) o.onclick = () => confirmBox('Pridať osnovu?', `Pribudnú kapitoly: ${OSNOVA().filter(x => !x[2]).map(x => x[0]).join(', ')}. Môžeš ich premenovať, presunúť aj zmazať.`, 'Pridať', pridajOsnovu); }
@@ -1495,7 +1496,7 @@ function renderTree(el){
     const open = q ? true : !ui.closed.includes(c.id);
     return `<li role="treeitem" aria-expanded="${kids.length ? open : ''}"><div class="trow ${ui.sel === c.id ? 'sel' : ''} ${c.stav === 'zahodene' ? 'zah' : ''}" data-id="${c.id}">
       ${kids.length ? `<button class="tw ${open ? 'open' : ''}" data-tog="${c.id}" aria-label="${open ? 'Zbaliť' : 'Rozbaliť'}">${I.chev}</button>` : '<span class="tw"></span>'}
-      ${bodka(c)}<span class="kd">${esc(kod(c.id))}</span><span class="tt">${esc(c.nazov || '(bez názvu)')}</span>${c.stav === 'zmrazene' ? `<span class="zmk" title="Zamknutá">${I.zamok}</span>` : ''}${c.druh === 'opis' ? '<span class="tp" title="Popisná karta, neráta sa do pokroku">opis</span>' : vydOf(c) !== cv.id && (!c.rodic || vydOf(c) !== vydOf(cards[c.rodic] || c)) ? `<span class="tp vtag" title="Patrí do iného vydania, než máš otvorené">${esc(vydById(vydOf(c)).nazov)}</span>` : kids.length && vydOf(c) === cv.id && castiPod(c.id, cv.id).length ? `<span class="tp" title="Hotové z tejto kapitoly, vydanie ${esc(cv.nazov)}">${pct(castiPod(c.id, cv.id))} %</span>` : ''}
+      ${bodka(c)}<span class="kd">${esc(kod(c.id))}</span><span class="tt">${esc(c.nazov || '(bez názvu)')}</span>${c.stav === 'zmrazene' ? `<span class="zmk" title="Zamknutá">${I.zamok}</span>` : ''}${c.druh === 'opis' ? '<span class="tp" title="Neráta sa do pokroku ani do úloh">poznámka</span>' : vydOf(c) !== cv.id && (!c.rodic || vydOf(c) !== vydOf(cards[c.rodic] || c)) ? `<span class="tp vtag" title="Patrí do iného vydania, než máš otvorené">${esc(vydById(vydOf(c)).nazov)}</span>` : kids.length && vydOf(c) === cv.id && castiPod(c.id, cv.id).length ? `<span class="tp" title="Hotové z tejto kapitoly, vydanie ${esc(cv.nazov)}">${pct(castiPod(c.id, cv.id))} %</span>` : ''}
       <button class="tadd" data-add="${c.id}" aria-label="Pridať podkartu" title="Pridať podkartu">${I.plus}</button></div>
       ${kids.length && open ? `<ul role="group">${build(c.id)}</ul>` : ''}</li>`;
   }).join('');
@@ -1524,12 +1525,11 @@ function renderCard(el, c){
     ${zah ? `<div class="frozen"><span>Karta je zahodená a do pokroku sa neráta.</span><button class="btn small" id="obnov">Obnoviť</button></div>` : ''}
     ${frozen ? `<div class="frozen"><span>Karta je zamknutá. Mení sa len vedome, s uvedením dôvodu.</span><button class="btn small" id="unfreeze">Odomknúť</button></div>` : ''}
     ${uz ? `<div class="frozen"><span>Vydanie ${esc(v.nazov)} je dokončené. Zmenu tejto funkcie zapíš ako novú kartu, táto ostane hotová.</span><button class="btn small" id="zmenV">Zmeniť vo vydaní ${esc(otvoreneVyd().nazov)}</button></div>` : ''}
-    ${zah || opis ? '' : `<div class="rad" role="group" aria-label="Stav karty">${POKROK.map((p, i) => `<button data-krok="${p.k}" aria-pressed="${krok === p.k}" class="${POKROK.findIndex(x => x.k === krok) > i ? 'bolo' : ''}" ${uz || (frozen && p.k === 'nevymyslene') ? 'disabled' : ''}><i class="dot p-${p.k}"></i>${p.n}</button>`).join('')}</div>`}
+    ${zah ? '' : `<div class="rad" role="group" aria-label="Stav karty"><button data-krok="poznamka" aria-pressed="${opis}" title="Opis, vízia, rozsah a podobne. Nič sa podľa nej neprogramuje a nikde sa neráta." ${uz || frozen ? 'disabled' : ''}><i class="dot pozn"></i>Poznámka</button>${POKROK.map((p, i) => `<button data-krok="${p.k}" aria-pressed="${!opis && krok === p.k}" class="${!opis && POKROK.findIndex(x => x.k === krok) > i ? 'bolo' : ''}" ${uz || (frozen && p.k === 'nevymyslene') ? 'disabled' : ''}><i class="dot p-${p.k}"></i>${p.n}</button>`).join('')}</div>`}
     <div class="meta">
       <label class="metasel">Vydanie <select id="cVyd" ${frozen || uz ? 'disabled' : ''}><option value="">${esc((vydById(rodV) || v).nazov)}${c.rodic ? ' (zdedené)' : ''}</option>${vydania.filter(x => x.id !== rodV && (!x.uzavrete || x.id === c.verzia)).map(x => `<option value="${esc(x.id)}" ${c.verzia === x.id ? 'selected' : ''}>${esc(x.nazov)}</option>`).join('')}</select></label>
-      ${opis ? '' : `<label class="metasel">Etapa <select id="cEt" ${frozen || uz ? 'disabled' : ''}><option value="">${(() => { const x = Object.assign({}, c, {etapa:''}), e = etapaById(etapaOf(x)); return e ? 'zdedená: ' + esc(e.nazov) : etapyVyd(v.id).length ? 'bez etapy' : 'vydanie nemá etapy'; })()}</option>${etapyVyd(v.id).map(e => `<option value="${e.id}" ${c.etapa === e.id ? 'selected' : ''}>${esc(e.nazov)}</option>`).join('')}</select></label>
+      ${opis ? '<span class="hint" style="margin:0">Neráta sa do percent ani do úloh.</span>' : `<label class="metasel">Etapa <select id="cEt" ${frozen || uz ? 'disabled' : ''}><option value="">${(() => { const x = Object.assign({}, c, {etapa:''}), e = etapaById(etapaOf(x)); return e ? 'zdedená: ' + esc(e.nazov) : etapyVyd(v.id).length ? 'bez etapy' : 'vydanie nemá etapy'; })()}</option>${etapyVyd(v.id).map(e => `<option value="${e.id}" ${c.etapa === e.id ? 'selected' : ''}>${esc(e.nazov)}</option>`).join('')}</select></label>
       ${jeCast(c) ? `<label class="metasel" title="Veľkosť určuje, koľko karta váži v percente">Veľkosť <select id="cVel" ${dis}>${['S', 'M', 'L'].map(k => `<option value="${k}" ${(c.velkost || 'M') === k ? 'selected' : ''}>${VELKOSTI[k].n}</option>`).join('')}</select></label>` : ''}`}
-      <label class="metasel chk2" title="Opis, vízia, rozsah a podobne. Nedá sa naprogramovať, preto sa neráta do percent."><input type="checkbox" id="cOpis" ${opis ? 'checked' : ''} ${dis}> len opis</label>
     </div>
     <label class="f" for="cSum">Krátke zhrnutie</label>
     <textarea id="cSum" class="summary" rows="2" placeholder="Jednou až tromi vetami: čo to je a prečo to ${W.vHre} je." ${dis}>${esc(po.von(c.zhrnutie))}</textarea>
@@ -1539,11 +1539,11 @@ function renderCard(el, c){
       : `<div class="bodyread">${c.text.trim() ? md(c.text) : '<p class="empty">Zatiaľ bez podrobností.</p>'}</div>`}</div>
     ${opis || zah ? '' : `<div class="grid2 dve"><div><label class="f" for="cHk">Kedy je to hotové</label><textarea id="cHk" rows="3" placeholder="Napríklad: ${esc(W.hotoveKed)}" ${dis}>${esc(c.hotove_ked)}</textarea></div>
     <div><span class="f lab">Kde to ${W.hrac} uvidí</span><div class="chkrow">${Object.entries(W.uvidi).map(([k, n]) => `<label class="chk"><input type="checkbox" data-uv="${k}" ${c.uvidi.includes(k) ? 'checked' : ''} ${dis}> ${n}</label>`).join('')}</div><input type="text" id="cUv" value="${esc(c.uvidi_popis)}" placeholder="Upresnenie, ak treba" aria-label="Kde presne to ${W.hrac} uvidí" style="margin-top:8px" ${dis}></div></div>`}
-    <div class="tabsmall"><span class="lbl">Otvorené otázky (${c.otazky.length})</span></div>
+    ${opis && !c.otazky.length ? '' : `<div class="tabsmall"><span class="lbl">Otvorené otázky (${c.otazky.length})</span></div>
     <ul class="qlist">${c.otazky.map((q, i) => `<li><span>${inline(q)}</span>${frozen ? '' : `<button class="btn ghost small" data-qdone="${i}">Rozhodnúť</button>`}</li>`).join('') || '<li class="none">Žiadne.</li>'}</ul>
-    ${frozen ? '' : `<div class="addrow"><input type="text" id="qNew" placeholder="Pridať otázku, ktorú treba rozhodnúť"><button class="btn small" id="qAdd">Pridať</button></div>`}
-    <div class="tabsmall"><span class="lbl">Rozhodnutia (${c.rozhodnutia.length})</span>${frozen ? '' : `<button class="btn ghost small" id="rozAdd">${I.plus}Zapísať rozhodnutie</button>`}</div>
-    <ul class="rozl">${c.rozhodnutia.map((x, i) => ({x, i})).reverse().map(({x, i}) => `<li><div>${x.otazka ? `<span class="hint">${inline(x.otazka)}</span><br>` : ''}<b>${inline(x.odpoved)}</b>${x.dovod ? `<br><span class="dv">Prečo: ${inline(x.dovod)}</span>` : ''}</div><span class="when">${esc(datum(x.kedy))}</span>${frozen ? '' : `<button class="btn ghost small" data-roz="${i}" aria-label="Upraviť rozhodnutie">Upraviť</button>`}</li>`).join('') || '<li class="none">Zatiaľ žiadne.</li>'}</ul>
+    ${frozen ? '' : `<div class="addrow"><input type="text" id="qNew" placeholder="Pridať otázku, ktorú treba rozhodnúť"><button class="btn small" id="qAdd">Pridať</button></div>`}`}
+    ${opis && !c.rozhodnutia.length ? '' : `<div class="tabsmall"><span class="lbl">Rozhodnutia (${c.rozhodnutia.length})</span>${frozen ? '' : `<button class="btn ghost small" id="rozAdd">${I.plus}Zapísať rozhodnutie</button>`}</div>
+    <ul class="rozl">${c.rozhodnutia.map((x, i) => ({x, i})).reverse().map(({x, i}) => `<li><div>${x.otazka ? `<span class="hint">${inline(x.otazka)}</span><br>` : ''}<b>${inline(x.odpoved)}</b>${x.dovod ? `<br><span class="dv">Prečo: ${inline(x.dovod)}</span>` : ''}</div><span class="when">${esc(datum(x.kedy))}</span>${frozen ? '' : `<button class="btn ghost small" data-roz="${i}" aria-label="Upraviť rozhodnutie">Upraviť</button>`}</li>`).join('') || '<li class="none">Zatiaľ žiadne.</li>'}</ul>`}
     <div class="tabsmall"><span class="lbl">Podkarty (${kids.length})</span><button class="btn ghost small" id="addKid">${I.plus}Pridať podkartu</button></div>
     <div class="kids">${kids.map(k => `<span class="chip" data-open="${k.id}">${bodka(k)}${esc(kodLabel(k.id))}</span>`).join('') || '<span class="none">Žiadne.</span>'}</div>
     <div class="cardfoot">
@@ -1568,12 +1568,11 @@ function renderCard(el, c){
   const sum = $('#cSum', el);
   sum.oninput = () => { c.zhrnutie = po.dnu(sum.value); save(); };
   sum.onblur = () => { save.flush(); renderContextAgain(c); };
-  el.querySelectorAll('[data-krok]').forEach(b => b.onclick = () => { if (b.dataset.krok !== krok){ save.flush(); nastavKrok(c, b.dataset.krok); render(); } });
+  el.querySelectorAll('[data-krok]').forEach(b => b.onclick = () => { if (b.dataset.krok !== (opis ? 'poznamka' : krok)){ save.flush(); nastavKrok(c, b.dataset.krok); render(); } });
   const na = (s, f) => { const x = $(s, el); if (x) f(x); };
   na('#cVyd', x => x.onchange = () => { save.flush(); c.verzia = x.value; KI = null; if (c.etapa && etapaById(c.etapa) && etapaVyd(etapaById(c.etapa)) !== vydOf(c)) c.etapa = ''; saveCard(c); render(); });
   na('#cEt', x => x.onchange = () => { c.etapa = x.value; saveCard(c); render(); });
   na('#cVel', x => x.onchange = () => { c.velkost = x.value === 'M' ? '' : x.value; saveCard(c); render(); });
-  na('#cOpis', x => x.onchange = () => { save.flush(); c.druh = x.checked ? 'opis' : ''; saveCard(c); render(); });
   na('#cHk', x => { x.oninput = () => { c.hotove_ked = x.value; save(); }; x.onblur = () => { save.flush(); renderContextAgain(c); }; });
   na('#cUv', x => { x.oninput = () => { c.uvidi_popis = x.value; save(); }; x.onblur = () => save.flush(); });
   el.querySelectorAll('[data-uv]').forEach(x => x.onchange = () => { const k = x.dataset.uv; c.uvidi = c.uvidi.filter(y => y !== k); if (x.checked) c.uvidi = (k === 'nic' ? [] : c.uvidi.filter(y => y !== 'nic')).concat(k); el.querySelectorAll('[data-uv]').forEach(y => y.checked = c.uvidi.includes(y.dataset.uv)); saveCard(c); renderContextAgain(c); });
@@ -3125,8 +3124,12 @@ function pokrok(c){
   if (RANK[c.stav] >= 2) return 'vymyslene';
   return 'nevymyslene';
 }
-// posun karty v jednom rade stavov; v súbore ostávajú dve polia (stav, vo_hre)
+// poznámka = opis, vízia, rozsah; nič sa podľa nej neprogramuje, preto sa nikde neráta. V súbore je to druh: opis.
+const jePozn = c => c.druh === 'opis';
+// posun karty v jednom rade stavov; v súbore ostávajú polia druh, stav a vo_hre
 function nastavKrok(c, k){
+  c.druh = k === 'poznamka' ? 'opis' : '';
+  if (k === 'poznamka'){ c.stav = 'napad'; c.vo_hre = ''; saveCard(c); return; }
   const vh = {vyvoj:'rozpracovane', overenie:'na_overenie', hotovo:'hotove'}[k] || '';
   c.vo_hre = vh;
   if (k === 'nevymyslene') c.stav = 'napad';
@@ -3134,7 +3137,7 @@ function nastavKrok(c, k){
   saveCard(c);
 }
 // dejiny karty: kedy prešla do ktorého stavu. Z nich sa skladá Kronika.
-const krokKarty = c => c.stav === 'zahodene' ? 'zahodene' : {nevymyslene:'napad', vymyslene:'rozhodnute', vyvoj:'rozpracovane', overenie:'na_overenie', hotovo:'hotove'}[pokrok(c)];
+const krokKarty = c => c.stav === 'zahodene' ? 'zahodene' : jePozn(c) ? 'poznamka' : {nevymyslene:'napad', vymyslene:'rozhodnute', vyvoj:'rozpracovane', overenie:'na_overenie', hotovo:'hotove'}[pokrok(c)];
 function zapisDejiny(c, stara){
   const l = (c.dejiny || []).slice(), t = nowIso(), k = krokKarty(c);
   if (stara){ const sk = krokKarty(stara), p = l[l.length - 1]; if (!p || p.k !== sk) l.push({t: stara.upravene || t, k: sk}); } // zmenu, ktorú urobil agent bez zápisu, doplní
@@ -3315,7 +3318,7 @@ function cakaNaTeba(){
   const zive = Object.values(cards).filter(c => ki().zive.has(c.id));
   if (D.conflicts.length) pridaj('Zmena na dvoch miestach', [{t:'Vyber, ktorá verzia platí', k:'konflikt'}]);
   pridaj('Vyskúšať a potvrdiť', zive.filter(c => c.vo_hre === 'na_overenie').map(c => Object.assign(kart(c), {h: c.hotove_ked})).concat(plan ? plan.balicky.filter(b => bStav(b) === 'na_overenie').map(b => ({t:b.nazov || b.id, h:'balík práce', b:b.id})) : [], Object.values(ulohy).filter(u => u.hlasi_hotove && u.stav !== 'hotova').map(u => ({t:u.nazov, h:'úlohu dokončil agent', open:u.id}))));
-  pridaj('Rozhodnúť', zive.flatMap(c => c.otazky.map(q => ({t:kodLabel(c.id), h:q, open:c.id}))).concat(plan ? plan.pripomienky.filter(x => !prOk(x) && x.druh === 'rozhodnutie').map(x => ({t:'Pripomienka agenta', h:String(x.text || '').split('\n')[0].slice(0, 140), p:x.id})) : []));
+  pridaj('Rozhodnúť', zive.filter(c => !jePozn(c)).flatMap(c => c.otazky.map(q => ({t:kodLabel(c.id), h:q, open:c.id}))).concat(plan ? plan.pripomienky.filter(x => !prOk(x) && x.druh === 'rozhodnutie').map(x => ({t:'Pripomienka agenta', h:String(x.text || '').split('\n')[0].slice(0, 140), p:x.id})) : []));
   pridaj('Schváliť balíky práce', plan ? plan.balicky.filter(b => ['zmeneny', 'navrh'].includes(bStav(b))).map(b => ({t:b.nazov || b.id, h: bStav(b) === 'zmeneny' ? 'zmenený od schválenia' : '', b:b.id})) : []);
   const hr = denIso(7);
   pridaj('Úlohy s termínom', otvorene().filter(u => u.termin && u.termin <= hr && u.kto === 'autor' && !u.hlasi_hotove).sort((a, b) => a.termin.localeCompare(b.termin)).map(u => ({t:u.nazov, html:terminHtml(u), open:u.id})));
@@ -3624,7 +3627,7 @@ function genIndex(){
   const walk = (c, d) => {
     if (seen.has(c.id)) return; seen.add(c.id);
     const ind = '  '.repeat(d);
-    const meta = [KROK_N[krokKarty(c)], c.stav === 'zmrazene' ? 'zamknutá' : '', c.druh === 'opis' ? 'len opis' : '', (vydById(vydOf(c)) || {}).nazov, etapaOf(c) ? `etapa ${etapaOf(c)}` : '', c.otazky.length ? `otázky: ${c.otazky.length}` : ''].filter(Boolean).join(' · ');
+    const meta = [KROK_N[krokKarty(c)], c.stav === 'zmrazene' ? 'zamknutá' : '', (vydById(vydOf(c)) || {}).nazov, etapaOf(c) ? `etapa ${etapaOf(c)}` : '', c.otazky.length ? `otázky: ${c.otazky.length}` : ''].filter(Boolean).join(' · ');
     L.push(`${ind}- **${kod(c.id)}** (${c.id}) ${String(c.nazov || '(bez názvu)').replace(/\s+/g, ' ')} · ${meta}`);
     if (c.zhrnutie) L.push(`${ind}  ${String(c.zhrnutie).replace(/\s+/g, ' ')}`);
     if (c.vztahy.length) L.push(`${ind}  Väzby: ${c.vztahy.map(v => `${VZTAHY[v.typ] ? VZTAHY[v.typ].n : v.typ} ${v.ciel}${v.preco ? ` (${v.preco})` : ''}`).join('; ')}`);
