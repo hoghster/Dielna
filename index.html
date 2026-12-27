@@ -406,9 +406,39 @@ button.brand:hover span{color:var(--brass)}
 .pick button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--glass-line);background:var(--field);color:var(--ink)}
 .pick button[aria-current]{border-color:var(--brass)}
 .pick button span.hint{margin-left:auto}
+/* checklist */
+.cols.two{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}
+.ulbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.uladd{display:flex;gap:8px;margin-bottom:12px} .uladd .btn{flex:none}
+.ulhead{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;padding:10px 4px;font-weight:600;text-align:left}
+.ulhead svg{width:17px;height:17px;transition:transform .15s} .ulhead[aria-expanded="true"] svg{transform:rotate(90deg)}
+.ulhead i{font-style:normal;font-weight:500;color:var(--ink-3)}
+.ullist{list-style:none;margin:0 0 10px;padding:0}
+.ulrow{display:flex;align-items:center;gap:10px;background:var(--field);border:1px solid var(--glass-line);border-radius:9px;margin-bottom:6px;padding:6px 10px}
+.ulrow.sel{border-color:var(--brass);background:var(--sel)} .ulrow.drag{opacity:.55;border-style:dashed;border-color:var(--brass)}
+.ulgrip{border:none;background:none;cursor:grab;touch-action:none;color:var(--ink-3);padding:10px 5px;line-height:1;letter-spacing:-2px;user-select:none;-webkit-user-select:none;border-radius:6px}
+.ulck{width:24px;height:24px;padding:0;border:2px solid var(--brass);border-radius:50%;background:none;flex:none;display:grid;place-items:center;color:transparent;position:relative}
+.ulck::after{content:"";position:absolute;inset:-9px}
+.ulck svg{width:13px;height:13px} .ulck:hover{color:var(--brass)} .hotova .ulck{background:var(--brass);color:var(--brass-ink)}
+.ulbody{flex:1;min-width:0;border:none;background:none;text-align:left;padding:3px 0}
+.ult{display:block;font-weight:500;overflow-wrap:anywhere} .hotova .ult{text-decoration:line-through;color:var(--ink-3)}
+.ulm{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--ink-2)}
+.ulm .late{color:var(--bad-ink);font-weight:600} .ulm .rev{color:var(--s-zmr);font-weight:600}
+.ctx .ulrow{padding:5px 8px}
+input[type=date],input[type=time]{background:var(--field);border:1px solid var(--glass-line);border-radius:8px;padding:7px 10px;width:100%;min-width:0;min-height:38px}
+html[data-theme="dark"] input{color-scheme:dark}
 .mobnav{display:none}
 .backbtn{display:none}
 
+.brand b,.vbtn,.sync span{white-space:nowrap}
+@media (max-width:1560px){
+  .searchbtn{min-width:0} .searchbtn span,.searchbtn kbd{display:none}
+  .vbtn{padding:6px 9px}
+}
+@media (min-width:761px) and (max-width:1340px){
+  header.top{flex-wrap:wrap;row-gap:6px}
+  nav.views{order:9;width:100%;flex-wrap:wrap}
+}
 @media (max-width:1100px){
   .cols{grid-template-columns:minmax(220px,1fr) minmax(0,2fr)}
   .cols .ctx{grid-column:2}
@@ -441,6 +471,7 @@ button.brand:hover span{color:var(--brass)}
   .flist li{grid-template-columns:1fr auto;}
   .flist .ft{grid-column:1/-1}
   .mobnav button{font-size:10.5px;padding:4px 2px}
+  .ulgrip{padding:12px 8px}
   .vmap{grid-template-columns:1fr}
   details.etapa summary{grid-template-columns:auto 1fr 52px}
   details.etapa summary .ledger{grid-column:1/-1;order:3}
@@ -474,6 +505,7 @@ const I = {
   plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h10l-1.8 3L15 10H5"/><path d="M9 15h6a3 3 0 0 1 0 6h-3"/></svg>',
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 7h7"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
 };
 
@@ -593,11 +625,13 @@ function serNote(n){ return `---\nid: ${n.id}\nkedy: ${n.kedy}\n---\n\n${(n.text
 function parseNote(src){ const {h, body} = parseFront(src); return {id:String(h.id||''), kedy:String(h.kedy||''), text: body.replace(/\n$/,'')}; }
 const cardPath = id => `karty/${id}.md`;
 const notePath = id => `inbox/${id}.md`;
+const ulohaPath = id => `ulohy/${id}.json`;
+const isUloha = p => /^ulohy\/[^/]+\.json$/.test(p);
 
 /* ============ stav ============ */
 // files: cesta -> {text, base}   base = sha blobu na GitHube pri poslednej synchronizácii (null = ešte nebol odoslaný)
 let D = { files:{}, dirty:[], deleted:[], head:null, lastSync:null, conflicts:[] };
-let cards = {}, notes = {};
+let cards = {}, notes = {}, ulohy = {};
 let cfg = {};
 let ui = { view:'scenar', sel:null, closed:[], editText:false, theme:null };
 
@@ -647,10 +681,11 @@ function writeProj(patch){
   writeFile(GAME_FILE, JSON.stringify(o, null, 2) + '\n'); rebuild();
 }
 function rebuild(){
-  cards = {}; notes = {}; types = {}; recs = {}; vpl = {}; pst = {}; druhy = {};
+  cards = {}; notes = {}; ulohy = {}; types = {}; recs = {}; vpl = {}; pst = {}; druhy = {};
   for (const [p, f] of Object.entries(D.files)){
     if (p.startsWith('karty/') && p.endsWith('.md')){ const c = parseCard(f.text); if (c.id) cards[c.id] = c; }
     else if (p.startsWith('inbox/') && p.endsWith('.md')){ const n = parseNote(f.text); if (n.id) notes[n.id] = n; }
+    else if (isUloha(p)){ const u = parseUloha(f.text); if (u) ulohy[u.id] = u; }
     else if (/^data\/(vplyvy|postupy|kroky)\/[^/]+\.json$/.test(p)){ try { const o = JSON.parse(f.text); if (o && o.id){ const k = p.split('/')[1]; zaklad.set(o, f.text); if (k === 'vplyvy') vpl[o.id] = o; else if (k === 'postupy'){ o.kroky = Array.isArray(o.kroky) ? o.kroky : []; pst[o.id] = o; } else { o.polia = Array.isArray(o.polia) ? o.polia : []; druhy[o.id] = o; } } } catch {} }
     else if (p.startsWith('data/schema/') && p.endsWith('.json')){ try { const t = JSON.parse(f.text); if (t && t.id){ t.polia = Array.isArray(t.polia) ? t.polia : []; types[t.id] = t; zaklad.set(t, f.text); } } catch {} }
     else if (p.startsWith('data/') && p.endsWith('.json')){ const parts = p.split('/'); if (parts.length === 3){ try { const r = JSON.parse(f.text); if (r && r.id){ r._typ = parts[1]; recs[r.id] = r; zaklad.set(r, f.text); } } catch {} } }
@@ -843,7 +878,7 @@ const gh = {
   },
 };
 const branch = () => cfg.branch || 'main';
-const tracked = p => p === GAME_FILE || p === 'etapy.json' || PLAN_FILES.includes(p) || p === 'poznamky/podklady.json' || /^poznamky\/zosity\/Z-\d+\.md$/.test(p) ||((p.startsWith('karty/') || p.startsWith('inbox/')) && p.endsWith('.md')) || (p.startsWith('data/') && p.endsWith('.json'));
+const tracked = p => p === GAME_FILE || p === 'etapy.json' || PLAN_FILES.includes(p) || p === 'poznamky/podklady.json' || isUloha(p) || /^poznamky\/zosity\/Z-\d+\.md$/.test(p) ||((p.startsWith('karty/') || p.startsWith('inbox/')) && p.endsWith('.md')) || (p.startsWith('data/') && p.endsWith('.json'));
 
 let syncState = {busy:false, err:null, again:false};
 const scheduleSync = debounce(() => sync(), 4000);
@@ -871,14 +906,15 @@ async function sync(waitFlag){
       }
       const conflictPaths = new Set(D.conflicts.map(c => c.path));
       const push = D.dirty.filter(p => !conflictPaths.has(p) && D.files[p]);
+      const sent = Object.fromEntries(push.map(p => [p, D.files[p].text])); // čo sa zmení počas odosielania, ostáva na ďalšie odoslanie
       const del = D.deleted.filter(p => !conflictPaths.has(p));
       if (!push.length && !del.length){ D.head = headSha; break; }
-      const entries = push.map(p => ({path:p, mode:'100644', type:'blob', content:D.files[p].text}))
+      const entries = push.map(p => ({path:p, mode:'100644', type:'blob', content:sent[p]}))
         .concat(del.filter(p => remote[p]).map(p => ({path:p, mode:'100644', type:'blob', sha:null})));
       if (!entries.length){ D.deleted = D.deleted.filter(p => !del.includes(p)); D.head = headSha; break; }
       const newTree = await gh.req('POST', '/git/trees', {base_tree: commit.tree.sha, tree: entries});
       const all = push.concat(del);
-      const names = [...new Set(all.map(p => p === GAME_FILE ? 'názov hry' : p === 'etapy.json' ? 'etapy' : p === PLAN_ROZ ? 'rozhodnutia k plánu' : p === INDEX_FILE ? (all.length === 1 ? 'index scenára' : null) : p.startsWith('plan/') ? 'plán' : p.startsWith('poznamky/') ? 'moje poznámky' : p.startsWith('inbox/') ? null :p.startsWith('data/schema/') ? 'typ ' + p.split('/').pop().replace(/\.json$/,'') : p.split('/').pop().replace(/\.(md|json)$/,'')).filter(Boolean))];
+      const names = [...new Set(all.map(p => p === GAME_FILE ? 'názov hry' : p === 'etapy.json' ? 'etapy' : p === PLAN_ROZ ? 'rozhodnutia k plánu' : p === INDEX_FILE ? (all.length === 1 ? 'index scenára' : null) : p.startsWith('plan/') ? 'plán' : p.startsWith('poznamky/') ? 'moje poznámky' : p.startsWith('inbox/') ? null : isUloha(p) ? 'checklist' : p.startsWith('data/schema/') ? 'typ ' + p.split('/').pop().replace(/\.json$/,'') : p.split('/').pop().replace(/\.(md|json)$/,'')).filter(Boolean))];
       const nIn = all.filter(p => p.startsWith('inbox/')).length;
       let msg = 'Herná mapa: ' + [names.length ? names.slice(0,6).join(', ') + (names.length > 6 ? ` a ďalšie (${names.length - 6})` : '') : '', nIn ? `inbox (${nIn})` : ''].filter(Boolean).join(' · ');
       if (cfg.device) msg += ` [${cfg.device}]`;
@@ -888,8 +924,9 @@ async function sync(waitFlag){
       } catch(e){ if (e.status === 422 || e.status === 409) continue; throw e; }
       const t2 = await gh.req('GET', `/git/trees/${newTree.sha}?recursive=1`);
       const shaOf = {}; t2.tree.forEach(t => shaOf[t.path] = t.sha);
-      push.forEach(p => { if (D.files[p]) D.files[p].base = shaOf[p] || D.files[p].base; });
-      D.dirty = D.dirty.filter(p => !push.includes(p));
+      push.forEach(p => { const f = D.files[p]; if (!f) return; f.base = shaOf[p] || f.base; if (f.zaklad !== undefined) f.zaklad = sent[p]; });
+      D.dirty = D.dirty.filter(p => !push.includes(p) || (D.files[p] && D.files[p].text !== sent[p]));
+      if (push.some(p => D.dirty.includes(p))) syncState.again = true;
       D.deleted = D.deleted.filter(p => !del.includes(p));
       D.head = nc.sha;
       break;
@@ -921,6 +958,7 @@ async function pull(remote){
     const text = await gh.blob(sha);
     if (f && dirty.has(p)){
       if (f.text === text){ f.base = sha; D.dirty = D.dirty.filter(x => x !== p); continue; }
+      if (isUloha(p) && !D.conflicts.some(c => c.path === p)){ const m = mergeUloha(f.zaklad, f.text, text); if (m){ D.files[p] = {text: m, base: sha, zaklad: text}; changed = true; continue; } }
       if (!D.conflicts.some(c => c.path === p)) D.conflicts.push({path:p, theirs:text, sha});
       continue;
     }
@@ -939,6 +977,7 @@ async function pull(remote){
 }
 // keď práve píšeš, prekreslenie počká, kým opustíš pole (aby sa nestratil kurzor)
 function safeRender(){
+  if (ulTaha){ ulCaka = true; return; }
   const a = document.activeElement;
   if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && !a.closest('.scrim')){
     a.addEventListener('blur', () => setTimeout(() => { if (!document.activeElement || !['TEXTAREA','INPUT'].includes(document.activeElement.tagName)) render(); }, 200), {once:true});
@@ -1015,10 +1054,10 @@ function confirmBox(title, text, okLabel, onOk){
     m.querySelector('[data-x]').onclick = close; const ok = m.querySelector('[data-ok]'); ok.onclick = () => { close(); onOk(); }; ok.focus();
   });
 }
-function askText(title, text, placeholder, okLabel, onOk){
+function askText(title, text, placeholder, okLabel, onOk, chyba = 'Napíš dôvod.'){
   modal(`<h2>${esc(title)}</h2><p class="hint">${esc(text)}</p><input type="text" placeholder="${esc(placeholder)}"><div class="err" hidden></div><div class="acts"><button class="btn ghost" data-x>Zrušiť</button><button class="btn primary" data-ok>${esc(okLabel)}</button></div>`, (m, close) => {
     const inp = m.querySelector('input'), err = m.querySelector('.err');
-    const go = () => { if (!inp.value.trim()){ err.hidden = false; err.textContent = 'Napíš dôvod.'; inp.focus(); return; } close(); onOk(inp.value.trim()); };
+    const go = () => { if (!inp.value.trim()){ err.hidden = false; err.textContent = chyba; inp.focus(); return; } close(); onOk(inp.value.trim()); };
     inp.oninput = () => err.hidden = true;
     inp.onkeydown = e => { if (e.key === 'Enter') go(); };
     m.querySelector('[data-x]').onclick = close; m.querySelector('[data-ok]').onclick = go; inp.focus();
@@ -1049,6 +1088,7 @@ function openSearch(){
     const inp = m.querySelector('input'), res = m.querySelector('.results'); let idx = 0, items = [];
     const cmds = [
       {t:'Nová karta na najvyššej úrovni', run:() => createCard(null)},
+      {t:'Otvoriť Checklist', run:() => go('checklist')},
       {t:'Otvoriť inbox', run:() => go('inbox')},
       {t:'Otvoriť Svet', run:() => go('svet')},
       {t:'Otvoriť Pravidlá', run:() => go('pravidla')},
@@ -1073,8 +1113,10 @@ function openSearch(){
       const ft = q ? typesSorted().filter(t => norm(t.nazov + ' ' + t.mnozne).includes(q)) : [];
       const fp = q ? pstList().filter(x => norm(x.nazov + ' ' + x.id + ' ' + (x.popis||'')).includes(q)).slice(0, 8) : [];
       const fv = q ? vplList().filter(x => norm(label(x.id) + ' ' + x.id + ' ' + (x.zdovodnenie||'')).includes(q)).slice(0, 8) : [];
+      const fu = q ? Object.values(ulohy).filter(u => norm(u.nazov + ' ' + (u.poznamka || '')).includes(q)).sort((a, b) => (a.stav === 'hotova') - (b.stav === 'hotova')).slice(0, 8) : [];
       items = found.map(f => ({html:`<small>${esc(f.c.id)}</small><span>${esc(f.c.nazov || '(bez názvu)')}</span><em>${esc(f.where || ancestors(f.c.id).map(a => a.nazov).join(' › '))}</em>`, run:() => openCard(f.c.id)}))
         .concat(fr.map(x => ({html:`<small>${esc(x.r.id)}</small><span>${esc(x.r.nazov || '(bez názvu)')}</span><em>${esc(tname(x.r._typ))}</em>`, run:() => openRec(x.r.id)})))
+        .concat(fu.map(u => ({html:`<small>úloha</small><span>${esc(u.nazov || '(bez názvu)')}</span><em>${u.stav === 'hotova' ? 'dokončená' : 'otvorená'}</em>`, run:() => openUloha(u.id)})))
         .concat(fp.map(x => ({html:`<small>${esc(x.id)}</small><span>${esc(x.nazov || '(bez názvu)')}</span><em>postup</em>`, run:() => openRef(x.id)})))
         .concat(fv.map(x => ({html:`<small>${esc(x.id)}</small><span>${esc(label(x.id))}</span><em>vplyv</em>`, run:() => openRef(x.id)})))
         .concat(ft.map(t => ({html:`<small>typ</small><span>${esc(t.mnozne || t.nazov)}</span><em>${recsOf(t.id).length} záznamov</em>`, run:() => openType(t.id)})))
@@ -1094,7 +1136,7 @@ function openSearch(){
 }
 function showConflicts(){
   if (!D.conflicts.length) return;
-  const what = p => p === GAME_FILE ? 'Názov hry' : p === 'etapy.json' ? 'Etapy vývoja' : p === PLAN_ROZ ? 'Tvoje rozhodnutia k plánu vývoja' : p === NOTES_FILE ? 'Tvoje poznámky k podkladom' : p.startsWith('poznamky/zosity/') ? 'Tvoj zošit' : p.startsWith('inbox/') ? 'Nápad v Inboxe' : null;
+  const what = p => p === GAME_FILE ? 'Názov hry' : p === 'etapy.json' ? 'Etapy vývoja' : p === PLAN_ROZ ? 'Tvoje rozhodnutia k plánu vývoja' : p === NOTES_FILE ? 'Tvoje poznámky k podkladom' : p.startsWith('poznamky/zosity/') ? 'Tvoj zošit' : p.startsWith('inbox/') ? 'Nápad v Inboxe' : isUloha(p) ? 'Úloha: ' + ((ulohy[p.slice(6, -5)] || {}).nazov || 'bez názvu') : null;
   const shortV = t => { let s = t; try { const o = JSON.parse(t); s = o.nazov !== undefined ? o.nazov : t; } catch {} s = String(s).replace(/\s+/g, ' ').trim(); return s.length > 90 ? s.slice(0, 90) + '…' : s; };
   const rows = D.conflicts.map(c => {
     const isCard = c.path.startsWith('karty/');
@@ -1103,6 +1145,7 @@ function showConflicts(){
     let info;
     if (isCard){ const a = kedy(mine && mine.upravene), b = kedy(theirs && theirs.upravene); info = a && b ? `Na tomto zariadení upravené ${a}, na GitHube ${b}.` : 'Zmenila sa na tomto zariadení aj na GitHube.'; }
     else if (c.path === GAME_FILE) info = `Na tomto zariadení: „${shortV(D.files[c.path] ? D.files[c.path].text : '')}“. Na GitHube: „${shortV(c.theirs)}“.`;
+    else if (isUloha(c.path)) info = ulohaRozdiel(D.files[c.path] && D.files[c.path].text, c.theirs);
     else info = 'Zmenilo sa to na tomto zariadení aj na GitHube.';
     return `<div style="border-top:1px solid var(--glass-line);padding:10px 0"><b>${esc(name)}</b><p class="hint" style="margin:4px 0 8px">${esc(info)}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-k="mine" data-p="${esc(c.path)}">Ponechať verziu z tohto zariadenia</button><button class="btn small" data-k="theirs" data-p="${esc(c.path)}">Prevziať verziu z GitHubu</button></div></div>`;
   }).join('');
@@ -1114,8 +1157,8 @@ function showConflicts(){
 }
 
 /* ============ navigácia ============ */
-function go(view){ if (view === 'svet' && ui.view === 'svet'){ ui.svetMob = 'typy'; ui.svetRec = null; } if (view === 'pravidla' && ui.view === 'pravidla') ui.pravMob = 'list'; if (view === 'plan' && ui.view === 'plan') ui.planMob = 'list'; if (view === 'podklady' && ui.view === 'podklady') ui.podMob = 'list'; ui.view = view; if (view !== 'scenar') ui.mobileCard = false; saveUi(); render(); window.scrollTo(0,0); }
-function openRef(id){ id = String(id); if (cards[id]) openCard(id); else if (recs[id]) openRec(id); else if (id.startsWith('typ:')) openType(id.slice(4));
+function go(view){ if (view === 'checklist') ui.ulMob = 'list'; if (view === 'svet' && ui.view === 'svet'){ ui.svetMob = 'typy'; ui.svetRec = null; } if (view === 'pravidla' && ui.view === 'pravidla') ui.pravMob = 'list'; if (view === 'plan' && ui.view === 'plan') ui.planMob = 'list'; if (view === 'podklady' && ui.view === 'podklady') ui.podMob = 'list'; ui.view = view; if (view !== 'scenar') ui.mobileCard = false; saveUi(); render(); window.scrollTo(0,0); }
+function openRef(id){ id = String(id); if (cards[id]) openCard(id); else if (recs[id]) openRec(id); else if (ulohy[id]) openUloha(id); else if (id.startsWith('typ:')) openType(id.slice(4));
   else if (pst[id]){ ui.view = 'pravidla'; ui.pravTab = 'postupy'; ui.pstSel = id; ui.druhSel = null; ui.pravMob = 'detail'; saveUi(); render(); }
   else if (vpl[id]){ ui.view = 'pravidla'; ui.pravTab = 'vplyvy'; ui.vplSel = id; ui.vplNode = vpl[id].z; ui.pravMob = 'detail'; saveUi(); render(); }
   else if (id.startsWith('slucka:')){ const e = vpl[id.slice(7).split(',')[0]]; ui.view = 'pravidla'; ui.pravTab = 'vplyvy'; ui.vplSel = null; ui.vplNode = e ? e.z : null; ui.pravMob = 'detail'; saveUi(); render(); } }
@@ -1146,6 +1189,7 @@ function renderSync(){
 }
 
 function render(){
+  if (ulTaha){ ulCaka = true; return; } // počas ťahania úlohy sa zoznam neprekresľuje
   document.documentElement.dataset.theme = ui.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   const nInbox = Object.keys(notes).length;
   const vb = (v, icon, t, extra='') => `<button class="vbtn" data-view="${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${icon}${t}${extra}</button>`;
@@ -1153,10 +1197,10 @@ function render(){
   <header class="top glass">
     <button class="brand" id="projBtn" title="Prepnúť projekt"><b>Herná mapa</b><span>${esc(gameName || (PJ.projekty.length > 1 ? (activeP().repo || 'projekt') : 'scenár a pravidlá'))}${PJ.projekty.length > 1 ? ' ▾' : ''}</span></button>
     <nav class="views" aria-label="Časti">
-      ${vb('prehlad', I.over, 'Prehľad')}${vb('scenar', I.tree, 'Scenár')}${hiddenV('svet') ? '' : vb('svet', I.world, W.svet)}${hiddenV('pravidla') ? '' : vb('pravidla', I.rules, 'Pravidlá')}${hiddenV('plan') ? '' : vb('plan', I.plan, 'Plán vývoja', planBadge())}${hiddenV('podklady') ? '' : vb('podklady', I.book, 'Podklady')}${vb('inbox', I.inbox, 'Inbox', nInbox ? ` <span class="count">${nInbox}</span>` : '')}
+      ${vb('prehlad', I.over, 'Prehľad')}${vb('checklist', I.check, 'Checklist', ` <span class="count" data-ulcnt hidden></span>`)}${vb('scenar', I.tree, 'Scenár')}${hiddenV('svet') ? '' : vb('svet', I.world, W.svet)}${hiddenV('pravidla') ? '' : vb('pravidla', I.rules, 'Pravidlá')}${hiddenV('plan') ? '' : vb('plan', I.plan, 'Plán vývoja', planBadge())}${hiddenV('podklady') ? '' : vb('podklady', I.book, 'Podklady')}${vb('inbox', I.inbox, 'Inbox', nInbox ? ` <span class="count">${nInbox}</span>` : '')}
     </nav>
     <span class="spacer"></span>
-    <button class="searchbtn" id="openSearch">${I.search}<span>Hľadať</span><kbd>Ctrl K</kbd></button>
+    <button class="searchbtn" id="openSearch" aria-label="Hľadať">${I.search}<span>Hľadať</span><kbd>Ctrl K</kbd></button>
     <button class="sync" id="sync"></button>
     <button class="iconbtn" id="theme" aria-label="Prepnúť svetlý a tmavý režim">${document.documentElement.dataset.theme === 'dark' ? I.sun : I.moon}</button>
     <button class="iconbtn" data-view="nastavenia" aria-label="Nastavenia">${I.gear}</button>
@@ -1164,6 +1208,7 @@ function render(){
   <main id="main"></main>
   <nav class="mobnav glass" aria-label="Časti">
     <button data-view="prehlad" ${ui.view === 'prehlad' ? 'aria-current="page"' : ''}>${I.over}Prehľad</button>
+    <button data-view="checklist" ${ui.view === 'checklist' ? 'aria-current="page"' : ''}>${I.check}Checklist</button>
     <button data-view="scenar" ${ui.view === 'scenar' ? 'aria-current="page"' : ''}>${I.tree}Scenár</button>
     ${hiddenV('svet') ? '' : `<button data-view="svet" ${ui.view === 'svet' ? 'aria-current="page"' : ''}>${I.world}${W.svet}</button>`}
     ${hiddenV('pravidla') ? '' : `<button data-view="pravidla" ${ui.view === 'pravidla' ? 'aria-current="page"' : ''}>${I.rules}Pravidlá</button>`}
@@ -1177,10 +1222,11 @@ function render(){
   $('#projBtn').onclick = projectPicker;
   $('#theme').onclick = () => { ui.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; saveUi(); render(); };
   $('#sync').onclick = () => { if (D.conflicts.length) showConflicts(); else if (!gh.ok()) go('nastavenia'); else sync(); };
-  renderSync();
+  renderSync(); ulohyPocet();
   if (hiddenV(ui.view)) ui.view = 'scenar';
   const main = $('#main');
   if (ui.view === 'prehlad') renderOverview(main);
+  else if (ui.view === 'checklist') renderChecklist(main);
   else if (ui.view === 'inbox') renderInbox(main);
   else if (ui.view === 'nastavenia') renderSettings(main);
   else if (ui.view === 'svet') renderSvet(main);
@@ -1350,8 +1396,10 @@ function renderContext(el, c){
     <section><h3>Komplikácie</h3>
       ${issues.map(x => `<div class="issue ${x.level}">${ic(x.level)}<div>${x.html}</div></div>`).join('') || '<p class="none">Žiadne. Karta je v poriadku.</p>'}
     </section>
+    <section id="cUl"></section>
     ${planCardHtml(c.id)}
     ${c.rozmrazenia && c.rozmrazenia.length ? `<section><h3>Rozmrazenia</h3>${c.rozmrazenia.map(r => `<p class="none" style="margin:4px 0">${esc(r)}</p>`).join('')}</section>` : ''}`;
+  renderUlohyKarty($('#cUl', el), c.id);
   el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { c.vztahy.splice(+b.dataset.rm, 1); saveCard(c); renderContext(el, c); });
   const ra = $('#relAdd', el);
   if (ra) ra.onclick = () => {
@@ -1424,6 +1472,186 @@ function renderOverview(main){
   </div>`;
 }
 
+/* ---------- Checklist ---------- */
+// Úloha: ulohy/U-….json, jeden súbor na úlohu, aby sa autor a agent navzájom neprepisovali. Zapisujú sa len zmenené polia.
+const UL_POLIA = {nazov:'názov', stav:'stav', hlasi_hotove:'hlásenie agenta', kto:'kto ju urobí', termin:'termín', cas:'čas', karta:'karta', poznamka:'poznámka', poradie:'poradie', dokoncene:'dátum dokončenia', upravene:'čas úpravy'};
+const UL_KTO = {autor:'Ja', agent:'Agent'};
+let ulTaha = false, ulCaka = false, ulPer = '';
+function parseUloha(text){
+  let u; try { u = JSON.parse(text); } catch { return null; }
+  if (!u || typeof u !== 'object' || !/^[\w-]+$/.test(String(u.id || ''))) return null;
+  const s = k => typeof u[k] === 'string' ? u[k] : '';
+  return Object.assign(u, {nazov: s('nazov'), poznamka: s('poznamka'), karta: s('karta'), dokoncene: s('dokoncene'),
+    stav: u.stav === 'hotova' ? 'hotova' : 'otvorena', kto: u.kto === 'agent' ? 'agent' : 'autor', hlasi_hotove: u.hlasi_hotove === true,
+    termin: /^\d{4}-\d\d-\d\d$/.test(s('termin')) ? u.termin : '', cas: /^\d\d:\d\d$/.test(s('cas')) ? u.cas : '',
+    poradie: Number.isFinite(u.poradie) ? u.poradie : 1e6});
+}
+const serUloha = u => { const o = {}; for (const [k, v] of Object.entries(u)) if (v !== '' && v !== false && v !== null && v !== undefined) o[k] = v; return JSON.stringify(o, null, 2) + '\n'; };
+const ulRovnake = (a, b) => (a ?? '') === (b ?? '');
+// zlúči zmenu odtiaľto so zmenou z GitHubu; null = to isté pole sa zmenilo na oboch stranách inak
+function mergeUloha(zaklad, moje, ich){
+  const z = zaklad && parseUloha(zaklad), a = parseUloha(moje), b = parseUloha(ich);
+  if (!z || !a || !b) return null;
+  for (const k of Object.keys(UL_POLIA)){
+    if (ulRovnake(a[k], z[k]) || ulRovnake(a[k], b[k])) continue;
+    if (!ulRovnake(b[k], z[k]) && !['upravene', 'poradie', 'dokoncene'].includes(k)) return null;
+    b[k] = a[k];
+  }
+  return serUloha(b);
+}
+function ulohaRozdiel(moje, ich){
+  const a = parseUloha(moje || ''), b = parseUloha(ich || '');
+  if (!a || !b) return 'Zmenila sa na tomto zariadení aj na GitHube.';
+  const t = (u, k) => k === 'stav' ? (u.stav === 'hotova' ? 'dokončená' : 'otvorená') : k === 'kto' ? UL_KTO[u.kto] : k === 'karta' ? (u.karta ? label(u.karta) : 'žiadna') : k === 'hlasi_hotove' ? (u[k] ? 'áno' : 'nie') : String(u[k] || 'prázdne').slice(0, 90);
+  return Object.keys(UL_POLIA).filter(k => !['upravene', 'poradie', 'dokoncene'].includes(k) && !ulRovnake(a[k], b[k])).map(k => `${UL_POLIA[k]}: tu „${t(a, k)}“, na GitHube „${t(b, k)}“`).join('; ') || 'Líši sa len poradie.';
+}
+function zapisUlohu(u){
+  const path = ulohaPath(u.id), f = D.files[path], zaklad = f ? (D.dirty.includes(path) ? f.zaklad : f.text) : undefined;
+  u.upravene = nowIso(); ulohy[u.id] = u; writeFile(path, serUloha(u));
+  if (zaklad !== undefined){ D.files[path].zaklad = zaklad; saveLocal(); }
+}
+// Mení len zadané polia v najnovšej verzii úlohy. zaklad = hodnoty, z ktorých sa pri písaní vychádzalo.
+function zmenUlohu(id, patch, zaklad){
+  const path = ulohaPath(id), f = D.files[path], u = f && parseUloha(f.text);
+  if (!u) return;
+  if (zaklad && f.base && Object.keys(patch).some(k => !ulRovnake(u[k], zaklad[k]) && !ulRovnake(u[k], patch[k])) && !D.conflicts.some(c => c.path === path)) D.conflicts.push({path, theirs: f.text, sha: f.base});
+  if (Object.keys(patch).every(k => ulRovnake(u[k], patch[k]))) return;
+  zapisUlohu(Object.assign(u, patch));
+}
+const otvorene = () => Object.values(ulohy).filter(u => u.stav !== 'hotova').sort((a, b) => a.poradie - b.poradie || (b.vytvorene || '').localeCompare(a.vytvorene || '') || a.id.localeCompare(b.id));
+const dokoncene = () => Object.values(ulohy).filter(u => u.stav === 'hotova').sort((a, b) => b.dokoncene.localeCompare(a.dokoncene) || a.id.localeCompare(b.id));
+function novaUloha(o){
+  const prva = otvorene()[0];
+  const u = parseUloha(JSON.stringify(Object.assign({id: 'U-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kto: 'autor', vytvoril: 'autor', vytvorene: nowIso(), poradie: prva ? prva.poradie - 1 : 0}, o)));
+  zapisUlohu(u); return u;
+}
+const prepniUlohu = id => { const u = ulohy[id]; if (u) zmenUlohu(id, u.stav === 'hotova' ? {stav:'otvorena', dokoncene:''} : {stav:'hotova', dokoncene: nowIso(), hlasi_hotove:false}); };
+function zmazUlohu(id){ const path = ulohaPath(id); D.conflicts = D.conflicts.filter(c => c.path !== path); delete ulohy[id]; removeFile(path); renderSync(); }
+// zaradí úlohu medzi dvoch susedov; mení len jej súbor, ostatné iba vtedy, keď medzi nimi nie je miesto
+function zaradUlohu(id, pred, za){
+  const p = pred && ulohy[pred], z = za && ulohy[za];
+  if (!p && !z) return;
+  const n = !p ? z.poradie - 1 : !z ? p.poradie + 1 : (p.poradie + z.poradie) / 2;
+  if (p && z && !(n > p.poradie && n < z.poradie)){
+    const l = otvorene().map(u => u.id).filter(x => x !== id); l.splice(l.indexOf(pred) + 1, 0, id);
+    l.forEach((x, i) => zmenUlohu(x, {poradie: i}));
+  } else zmenUlohu(id, {poradie: n});
+}
+const skratNazov = text => { const l = text.trim().split('\n'), f = l[0].trim(); return f.length <= 70 ? [f, l.slice(1).join('\n').trim()] : [f.slice(0, 67).replace(/\s+\S*$/, '') + '…', text.trim()]; };
+const denIso = (plus = 0) => { const d = new Date(); d.setDate(d.getDate() + plus); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const poTermine = u => !!u.termin && u.stav !== 'hotova' && new Date(`${u.termin}T${u.cas || '23:59:59'}`) < new Date();
+function terminHtml(u){
+  if (!u.termin) return '';
+  const den = u.termin === denIso() ? 'dnes' : u.termin === denIso(1) ? 'zajtra' : u.termin === denIso(-1) ? 'včera' : new Date(u.termin + 'T12:00').toLocaleDateString('sk-SK', {day:'numeric', month:'numeric', year:'numeric'});
+  const late = poTermine(u);
+  return `<span class="${late ? 'late' : ''}">${late ? 'Po termíne: ' : ''}${den}${u.cas ? ' o ' + esc(u.cas) : ''}</span>`;
+}
+function ulohaRow(u, opt = {}){
+  const h = u.stav === 'hotova';
+  return `<li class="ulrow ${h ? 'hotova' : ''} ${opt.sel === u.id ? 'sel' : ''}" data-ul="${u.id}">${h || opt.karta ? '' : '<button class="ulgrip" aria-label="Presunúť úlohu: potiahni alebo použi šípky hore a dole" title="Potiahni a presuň">⋮⋮</button>'}<button class="ulck" aria-label="${h ? 'Vrátiť medzi otvorené' : 'Označiť ako dokončenú'}">${I.check}</button><button class="ulbody"><span class="ult">${esc(u.nazov || '(bez názvu)')}</span><span class="ulm">${u.hlasi_hotove && !h ? '<span class="rev">Agent hlási hotové, over</span>' : ''}${terminHtml(u)}${u.karta && !opt.karta ? `<span>Karta: ${esc(label(u.karta))}</span>` : ''}${u.poznamka ? '<span>Poznámka</span>' : ''}<span>${UL_KTO[u.kto]}</span></span></button></li>`;
+}
+function ulohyPocet(){ const n = otvorene().length; document.querySelectorAll('[data-ulcnt]').forEach(e => { e.hidden = !n; e.textContent = n; }); }
+function openUloha(id){ const u = ulohy[id]; if (!u) return; ui.view = 'checklist'; ui.ulSel = id; ui.ulMob = 'detail'; if (ui.ulF && ui.ulF !== u.kto) ui.ulF = ''; saveUi(); render(); window.scrollTo(0, 0); }
+function renderChecklist(main){
+  if (!ulohy[ui.ulSel]) { ui.ulSel = null; ui.ulMob = 'list'; }
+  main.innerHTML = `<div class="cols two ${ui.ulMob === 'detail' ? 'hascard' : 'hastree-only'}"><section class="pane glass treep" aria-label="Checklist">
+    <div class="ulbar"><h2 class="ptitle">Checklist</h2><div class="seg" id="ulF" role="group" aria-label="Koho úlohy zobraziť">${[['', 'Všetky'], ['autor', 'Moje'], ['agent', 'Agent']].map(([k, t]) => `<button data-f="${k}" aria-pressed="${(ui.ulF || '') === k}">${t}</button>`).join('')}</div></div>
+    <form class="uladd" id="ulAdd"><input type="text" id="ulNew" placeholder="Pridať úlohu a stlačiť Enter" aria-label="Nová úloha" autocomplete="off" value="${esc(ui.ulDraft || '')}"><button class="btn primary">Pridať</button></form>
+    <div id="ulList"></div></section><aside class="pane glass card" aria-label="Podrobnosti úlohy"></aside></div>`;
+  $('#ulF').onclick = e => { const b = e.target.closest('[data-f]'); if (b){ ui.ulF = b.dataset.f; saveUi(); render(); } };
+  const inp = $('#ulNew');
+  inp.oninput = () => { ui.ulDraft = inp.value; saveUi(); };
+  $('#ulAdd').onsubmit = e => {
+    e.preventDefault(); const nazov = inp.value.trim(); if (!nazov){ inp.focus(); return; }
+    const u = novaUloha({nazov, kto: ui.ulF || 'autor'});
+    ui.ulSel = u.id; ui.ulDraft = ''; inp.value = ''; ui.ulZb = Object.assign({}, ui.ulZb, {o:false}); saveUi(); drawUlohy(); renderUloha($('.card', main)); inp.focus();
+  };
+  const list = $('#ulList');
+  list.onclick = e => {
+    const g = e.target.closest('[data-g]');
+    if (g){ ui.ulZb = Object.assign({}, ui.ulZb, {[g.dataset.g]: !(ui.ulZb || {})[g.dataset.g]}); saveUi(); drawUlohy(); return; }
+    const li = e.target.closest('[data-ul]'); if (!li) return;
+    const id = li.dataset.ul;
+    if (e.target.closest('.ulck')){ prepniUlohu(id); drawUlohy(); if (ui.ulSel === id) renderUloha($('.card', main)); }
+    else if (e.target.closest('.ulbody')){ ui.ulSel = id; ui.ulMob = 'detail'; saveUi(); $('.cols', main).className = 'cols two hascard'; drawUlohy(); renderUloha($('.card', main)); if (matchMedia('(max-width:760px)').matches) window.scrollTo(0, 0); }
+  };
+  list.onpointerdown = tahajUlohu;
+  list.onkeydown = e => {
+    if (!e.target.closest('.ulgrip') || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault(); const li = e.target.closest('[data-ul]'), ids = [...li.parentNode.children].map(x => x.dataset.ul), i = ids.indexOf(li.dataset.ul), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+    if (j < 0 || j >= ids.length) return;
+    ids.splice(i, 1); ids.splice(j, 0, li.dataset.ul); zaradUlohu(li.dataset.ul, ids[j - 1], ids[j + 1]); drawUlohy();
+    const g = $(`[data-ul="${li.dataset.ul}"] .ulgrip`); if (g) g.focus();
+  };
+  drawUlohy(); renderUloha($('.card', main));
+}
+function drawUlohy(){
+  ulohyPocet(); const el = $('#ulList'); if (!el || ulTaha) return;
+  ulPer = ulCasStav();
+  const f = u => !ui.ulF || u.kto === ui.ulF, zb = ui.ulZb || {};
+  const g = (k, t, l, prazdne) => `<button class="ulhead" data-g="${k}" aria-expanded="${!zb[k]}">${I.chev}${t} <i>${l.length}</i></button>${zb[k] ? '' : l.length ? `<ul class="ullist" data-l="${k}">${l.map(u => ulohaRow(u, {sel: ui.ulSel})).join('')}</ul>` : `<p class="none" style="margin:0 4px 12px">${prazdne}</p>`}`;
+  el.innerHTML = g('o', 'Otvorené', otvorene().filter(f), 'Žiadna otvorená úloha.') + g('d', 'Dokončené', dokoncene().filter(f), 'Zatiaľ nič dokončené.');
+}
+// ťahanie myšou aj prstom; pri okraji sa zoznam sám posúva
+function tahajUlohu(e){
+  const grip = e.target.closest('.ulgrip'); if (!grip || e.button) return;
+  const li = grip.closest('[data-ul]'), ul = li.parentNode, start = [...ul.children].map(x => x.dataset.ul).join();
+  const box = matchMedia('(max-width:760px)').matches ? document.scrollingElement : matchMedia('(max-width:1100px)').matches ? $('#main') : ul.closest('.pane');
+  let y = e.clientY, raf; ulTaha = true; li.classList.add('drag');
+  const poloz = () => { const pred = [...ul.children].find(c => c !== li && y < c.getBoundingClientRect().top + c.offsetHeight / 2) || null; if (li.nextElementSibling !== pred) ul.insertBefore(li, pred); };
+  const krok = () => { const b = box === document.scrollingElement ? {top: 0, bottom: innerHeight} : box.getBoundingClientRect(); const d = y < b.top + 70 ? -9 : y > b.bottom - 90 ? 9 : 0; if (d){ box.scrollTop += d; poloz(); } raf = requestAnimationFrame(krok); };
+  const move = ev => { if (ev.pointerId === e.pointerId){ y = ev.clientY; poloz(); } };
+  const end = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    cancelAnimationFrame(raf); removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    ulTaha = false; const ids = [...ul.children].map(x => x.dataset.ul), i = ids.indexOf(li.dataset.ul);
+    if (ev.type === 'pointerup' && ids.join() !== start) zaradUlohu(li.dataset.ul, ids[i - 1], ids[i + 1]);
+    if (ulCaka){ ulCaka = false; render(); } else drawUlohy();
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); raf = requestAnimationFrame(krok);
+}
+function renderUloha(el){
+  const u = ulohy[ui.ulSel];
+  if (!u){ el.innerHTML = `<p class="none">${Object.keys(ulohy).length ? 'Klikni na úlohu a uvidíš jej podrobnosti.' : 'Zapíš prvú úlohu. Dopĺňať ich môžeš ty aj agent.'}</p>`; return; }
+  const id = u.id;
+  el.innerHTML = `<button class="btn ghost small backbtn" id="ulBack">${I.back}Späť na zoznam</button>
+    <label class="f" for="ulT" style="margin-top:0">Úloha</label><input type="text" id="ulT" value="${esc(u.nazov)}">
+    ${u.hlasi_hotove && u.stav !== 'hotova' ? `<div class="issue info" style="margin-top:10px">${I.info}<div>Agent hlási, že je to hotové. Vyskúšaj to a klikni na fajočku. Ak to nesedí, napíš prečo do poznámky a vráť mu to.<div style="margin-top:8px"><button class="btn small" id="ulVrat">Vrátiť agentovi</button></div></div></div>` : ''}
+    <div class="grid2" style="grid-template-columns:1fr 1fr"><div><label class="f" for="ulD">Termín</label><input type="date" id="ulD" value="${u.termin}"></div><div><label class="f" for="ulH">Čas</label><input type="time" id="ulH" value="${u.cas}"></div></div>
+    <label class="f">Patrí ku karte</label><div class="chips" style="align-items:center">${u.karta ? chipCard(u.karta) : ''}<button class="btn small" id="ulK">${u.karta ? 'Zmeniť' : 'Vybrať kartu'}</button>${u.karta ? '<button class="btn ghost small" id="ulKx">Odobrať</button>' : ''}</div>
+    <label class="f">Kto ju urobí</label><div class="seg" id="ulW">${Object.entries(UL_KTO).map(([k, t]) => `<button data-w="${k}" aria-pressed="${u.kto === k}">${t}</button>`).join('')}</div>
+    <label class="f" for="ulP">Poznámka</label><textarea id="ulP" rows="6" placeholder="Čokoľvek, čo k úlohe patrí">${esc(u.poznamka)}</textarea>
+    <div class="cardfoot"><span>${u.vytvoril === 'agent' ? 'Pridal agent' : 'Pridané'} ${esc(kedy(u.vytvorene))}${u.stav === 'hotova' && u.dokoncene ? ` · dokončené ${esc(kedy(u.dokoncene))}` : ''}</span><span class="spacer"></span><button class="btn ghost small danger" id="ulDel">Zmazať úlohu</button></div>`;
+  // písanie: riadok v zozname sa mení hneď, súbor po chvíli; zaklad = z čoho sa vychádzalo
+  const pole = (sel, k) => {
+    const i = $(sel, el); let zaklad = {[k]: u[k]}, caka = false;
+    const uloz = () => { if (!caka) return; caka = false; const v = k === 'nazov' ? i.value.trim() : i.value; zmenUlohu(id, {[k]: v}, zaklad); zaklad = {[k]: v}; renderSync(); };
+    const neskor = debounce(uloz, 500);
+    i.oninput = () => { caka = true; if (ulohy[id]) ulohy[id][k] = i.value; drawUlohy(); neskor(); };
+    i.onblur = () => neskor.flush();
+  };
+  pole('#ulT', 'nazov'); pole('#ulP', 'poznamka');
+  const D1 = $('#ulD', el), H1 = $('#ulH', el);
+  const termin = () => { if (H1.value && !D1.value) D1.value = denIso(); zmenUlohu(id, {termin: D1.value, cas: H1.value}); drawUlohy(); };
+  D1.onchange = () => { if (!D1.value) H1.value = ''; termin(); }; H1.onchange = termin;
+  const znova = () => { drawUlohy(); renderUloha(el); };
+  $('#ulK', el).onclick = () => cardPicker('Ku ktorej karte patrí?', 'Vyber kapitolu alebo kartu scenára.', null, c => { zmenUlohu(id, {karta: c}); znova(); });
+  const kx = $('#ulKx', el); if (kx) kx.onclick = () => { zmenUlohu(id, {karta: ''}); znova(); };
+  $('#ulW', el).onclick = e => { const b = e.target.closest('[data-w]'); if (b){ zmenUlohu(id, {kto: b.dataset.w}); znova(); } };
+  const vr = $('#ulVrat', el); if (vr) vr.onclick = () => { zmenUlohu(id, {hlasi_hotove: false}); znova(); };
+  $('#ulBack', el).onclick = () => { ui.ulMob = 'list'; saveUi(); render(); };
+  $('#ulDel', el).onclick = () => confirmBox('Zmazať úlohu?', `Úloha „${u.nazov || 'bez názvu'}“ sa odstráni. Ak je hotová, stačí ju označiť fajočkou.`, 'Zmazať úlohu', () => { zmazUlohu(id); ui.ulSel = null; ui.ulMob = 'list'; saveUi(); render(); });
+}
+// úlohy priamo na karte scenára
+function renderUlohyKarty(el, id){
+  const l = otvorene().filter(u => u.karta === id), h = dokoncene().filter(u => u.karta === id);
+  el.innerHTML = `<h3>Úlohy${l.length ? ` (${l.length})` : ''}</h3>${l.length || h.length ? `<ul class="ullist">${l.concat(h.slice(0, 5)).map(u => ulohaRow(u, {karta: true})).join('')}</ul>` : '<p class="none">Žiadne.</p>'}${h.length > 5 ? `<p class="hint">a ďalšie dokončené (${h.length - 5}) v Checkliste</p>` : ''}<button class="btn small">${I.plus}Pridať úlohu</button>`;
+  el.lastElementChild.onclick = () => askText('Nová úloha ku karte', 'Úlohu nájdeš aj v Checkliste. Termín a poznámku doplníš tam.', 'Čo treba urobiť', 'Pridať', nazov => { novaUloha({nazov, karta: id}); ulohyPocet(); renderUlohyKarty(el, id); }, 'Napíš, čo treba urobiť.');
+  el.querySelectorAll('[data-ul]').forEach(li => { $('.ulck', li).onclick = () => { prepniUlohu(li.dataset.ul); ulohyPocet(); renderUlohyKarty(el, id); }; $('.ulbody', li).onclick = () => openUloha(li.dataset.ul); });
+}
+const ulCasStav = () => denIso() + Object.values(ulohy).filter(poTermine).map(u => u.id).join();
+setInterval(() => { if (ui.view === 'checklist' && !ulTaha && ulCasStav() !== ulPer) drawUlohy(); }, 30000); // úloha sčervenie aj v otvorenom okne
+
 /* ---------- Inbox ---------- */
 let rec = null;
 function renderInbox(main){
@@ -1443,6 +1671,7 @@ function renderInbox(main){
     </div>
     ${list.map(n => `<div class="note glass"><p>${esc(n.text)}</p><div class="row">
       <button class="btn small" data-mk="${n.id}">Urobiť z toho kartu</button>
+      <button class="btn small" data-mu="${n.id}">Urobiť z toho úlohu</button>
       <button class="btn small" data-ap="${n.id}">Pridať ku karte…</button>
       <button class="btn ghost small danger" data-rmn="${n.id}">Zahodiť</button>
       <span class="when">${esc(kedy(n.kedy))}</span></div></div>`).join('') || `<p class="none" style="text-align:center;margin-top:20px">Inbox je prázdny. Všetky nápady sú roztriedené.</p>`}
@@ -1469,12 +1698,16 @@ function renderInbox(main){
   main.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => {
     const n = notes[b.dataset.mk];
     cardPicker('Kam patrí nová karta?', 'Vyber nadradenú kartu. Z nápadu vznikne podkarta so stavom Nápad.', null, parent => {
-      const lines = n.text.split('\n'); const first = lines[0].trim();
-      const nazov = first.length <= 70 ? first : first.slice(0, 67).replace(/\s+\S*$/, '') + '…';
+      const [nazov, zvysok] = skratNazov(n.text);
       const c = createCard(parent || null, nazov);
-      c.text = first.length <= 70 ? lines.slice(1).join('\n').trim() : n.text; saveCard(c);
+      c.text = zvysok; saveCard(c);
       removeNote(n.id); render();
     }, true);
+  });
+  main.querySelectorAll('[data-mu]').forEach(b => b.onclick = () => {
+    const n = notes[b.dataset.mu]; if (!n) return;
+    const [nazov, zvysok] = skratNazov(n.text);
+    novaUloha({nazov, poznamka: zvysok}); removeNote(n.id); toast('Nápad je v Checkliste.'); render();
   });
   main.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => {
     const n = notes[b.dataset.ap];
