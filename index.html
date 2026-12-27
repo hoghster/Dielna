@@ -586,6 +586,7 @@ function parseCard(src){
     upravene: Array.isArray(h.upravene) ? '' : String(h.upravene||''), text: body.replace(/\n$/,''),
     vo_hre: VO_HRE[h.vo_hre] ? h.vo_hre : '',
     etapa: Array.isArray(h.etapa) ? '' : String(h.etapa || ''),
+    _zaklad: src, // text súboru, z ktorého karta vznikla; podľa neho saveCard spozná, čo sa zmenilo tu a čo medzitým na GitHube
   };
 }
 function serNote(n){ return `---\nid: ${n.id}\nkedy: ${n.kedy}\n---\n\n${(n.text||'').replace(/\s+$/,'')}\n`; }
@@ -683,7 +684,28 @@ function removeFile(path){
   if (f.base && !D.deleted.includes(path)) D.deleted.push(path);
   saveLocal(); scheduleSync();
 }
-function saveCard(c){ c.upravene = nowIso(); cards[c.id] = c; writeFile(cardPath(c.id), serCard(c)); refreshIndex(); }
+const CARD_POLIA = ['nazov', 'rodic', 'poradie', 'stav', 'verzia', 'zhrnutie', 'vztahy', 'otazky', 'rozmrazenia', 'etapa', 'vo_hre', 'text'];
+// Otvorená karta môže byť staršia než súbor (synchronizácia medzitým stiahla zmenu od agenta alebo z iného zariadenia).
+// Preto sa ukladá len to, čo sa zmenilo tu; ostatné polia sa prevezmú zo súboru. To isté pole zmenené na oboch stranách = konflikt.
+function saveCard(c){
+  const path = cardPath(c.id), f = D.files[path];
+  if (c._zaklad !== undefined){
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const was = parseCard(c._zaklad), mine = parseCard(serCard(c)), now = f ? parseCard(f.text) : was;
+    const changed = CARD_POLIA.filter(k => !same(mine[k], was[k]));
+    if (!f && !changed.length) return; // medzitým zmazaná a tu nezmenená: neobnovovať
+    if (f && f.text !== c._zaklad){
+      if (changed.some(k => !same(now[k], was[k]) && !same(now[k], mine[k])) && !D.conflicts.some(x => x.path === path)) D.conflicts.push({path, theirs:f.text, sha:f.base});
+      CARD_POLIA.forEach(k => { if (!changed.includes(k)) c[k] = now[k]; });
+      c.upravene = now.upravene; c._zaklad = f.text;
+    }
+    cards[c.id] = c;
+    if (!changed.length) return;
+  }
+  c.upravene = nowIso(); cards[c.id] = c;
+  const text = serCard(c); c._zaklad = text;
+  writeFile(path, text); refreshIndex();
+}
 function saveNote(n){ notes[n.id] = n; writeFile(notePath(n.id), serNote(n)); }
 
 /* ============ dotazy nad kartami ============ */
@@ -1246,7 +1268,8 @@ function renderCard(el, c){
       </div>
     </div>`;
 
-  const save = debounce(() => saveCard(c), 500);
+  // po uložení môžu mať polia novší text z GitHubu; pole, v ktorom sa práve píše, sa neprepisuje
+  const save = debounce(() => { saveCard(c); [['#cTitle', 'nazov'], ['#cSum', 'zhrnutie'], ['#cText', 'text']].forEach(([s, k]) => { const i = $(s, el); if (i && i !== document.activeElement && i.value !== c[k]) i.value = c[k]; }); }, 500);
   const title = $('#cTitle', el);
   title.oninput = () => { c.nazov = title.value; save(); const r = document.querySelector(`.trow[data-id="${c.id}"] .tt`); if (r) r.textContent = c.nazov || '(bez názvu)'; };
   title.onblur = () => save.flush();
@@ -1274,7 +1297,7 @@ function renderCard(el, c){
   if (uf) uf.onclick = () => askText('Rozmraziť kartu', 'Zmrazená karta sa mení len vedome. Prečo ju otváraš? Dôvod sa uloží ku karte.', 'Napríklad: pri hraní sa ukázalo, že výber mapy je zdĺhavý', 'Rozmraziť', why => {
     c.rozmrazenia = (c.rozmrazenia||[]).concat(`${new Date().toLocaleDateString('sk-SK')}: ${why}`); c.stav = 'rozhodnute'; saveCard(c); render();
   });
-  el.querySelectorAll('[data-qdone]').forEach(b => b.onclick = () => { c.otazky.splice(+b.dataset.qdone, 1); saveCard(c); render(); });
+  el.querySelectorAll('[data-qdone]').forEach(b => { const q = c.otazky[+b.dataset.qdone]; b.onclick = () => { const i = c.otazky.indexOf(q); if (i >= 0) c.otazky.splice(i, 1); saveCard(c); render(); }; });
   const qn = $('#qNew', el);
   if (qn){ const add = () => { const v = qn.value.trim(); if (!v) return; c.otazky.push(v); saveCard(c); render(); setTimeout(() => $('#qNew') && $('#qNew').focus(), 20); };
     $('#qAdd', el).onclick = add; qn.onkeydown = e => { if (e.key === 'Enter') add(); }; }
